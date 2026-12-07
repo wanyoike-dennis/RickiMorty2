@@ -1,0 +1,75 @@
+# RickiMorty 2.0 — Delivery Roadmap
+
+This roadmap is the project source of truth. Update checkboxes only after implementation and verification.
+
+## Phase 1 — Project foundation and architecture
+
+- [x] Create a separate public repository; preserve the original repository.
+- [x] Establish the Android application identity and package ID.
+- [x] Establish the main, develop and feature-branch workflow.
+- [x] Configure the initial multi-module Gradle structure.
+- [x] Separate app, core, domain, data and feature modules.
+- [x] Establish the dark sci-fi / portal-green theme foundation.
+- [ ] Add dependency injection and verify module wiring.
+- [ ] Add the network client and API configuration.
+- [ ] Add the database foundation and persistence configuration.
+- [ ] Run a clean Gradle sync, debug build and unit tests.
+
+## Phase 2 — Design system and navigation
+
+- [ ] Build reusable colors, typography, spacing, shapes and components.
+- [ ] Establish app navigation and top-level destinations.
+- [ ] Add responsive layouts and shared loading/error/empty states.
+
+## Phase 3 — Character explorer
+
+- [ ] Implement API DTOs and serialization.
+- [ ] Implement remote data source and repository.
+- [ ] Add Paging 3 character pagination.
+- [ ] Add search and status/species/gender filters.
+- [ ] Add unit tests for pagination, mapping and ViewModel state.
+
+## Phase 4 — Character details
+
+- [ ] Character profile and status.
+- [ ] Origin and last-known location.
+- [ ] Episode appearances and navigation.
+
+## Phase 5 — Locations and episodes
+
+- [ ] Location list, detail and resident navigation.
+- [ ] Episode list, detail and character navigation.
+
+## Phase 6 — Favourites and offline support
+
+- [ ] Room entities, DAOs and migrations.
+- [ ] Favourite management.
+- [ ] Cached content and offline states.
+
+## Phase 7 — Discovery enhancements
+
+- [ ] Random character discovery.
+- [ ] Recently viewed content.
+- [ ] Improved search and filters.
+
+## Phase 8 — Quality and accessibility
+
+- [ ] Unit, integration and Compose UI tests.
+- [ ] Accessibility review.
+- [ ] Performance and memory review.
+- [ ] Error handling and edge-case review.
+
+## Phase 9 — Release preparation
+
+- [ ] App icon and final branding.
+- [ ] Release signing and build configuration.
+- [ ] Generate and verify APK/AAB.
+- [ ] Screenshots, release notes and setup documentation.
+
+## Working rules
+
+1. Keep modules focused and avoid circular dependencies.
+2. UI consumes domain models, never API DTOs or database entities.
+3. Keep network and database implementations behind domain repository contracts.
+4. Add tests alongside business logic, not only at the end.
+5. Do not mark a roadmap item complete until its build/tests or manual verification pass.
