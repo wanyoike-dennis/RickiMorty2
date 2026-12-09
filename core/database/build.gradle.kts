@@ -5,22 +5,17 @@ plugins {
 
 android {
     namespace = "com.inventsolutions.rickimorty.core.database"
-    compileSdk {
-        version = release(37)
-    }
-    defaultConfig {
-        minSdk = 24
-    }
+    compileSdk { version = release(37) }
+    defaultConfig { minSdk = 24 }
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-}
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.androidx.paging.runtime)
     ksp(libs.room.compiler)
 }
