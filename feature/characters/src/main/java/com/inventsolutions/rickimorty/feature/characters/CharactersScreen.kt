@@ -33,6 +33,7 @@ import com.inventsolutions.rickimorty.core.designsystem.component.SectionHeader
 @Composable
 fun CharactersScreen(
     modifier: Modifier = Modifier,
+    onCharacterClick: (Int) -> Unit = {},
     viewModel: CharactersViewModel = hiltViewModel()
 ) {
     val filters by viewModel.filters.collectAsState()
@@ -90,11 +91,10 @@ fun CharactersScreen(
                 )
             }
         } else {
-            items(
-                count = characters.itemCount,
-                key = { index -> characters[index]?.id ?: index }
-            ) { index ->
-                characters[index]?.let { CharacterCard(it) }
+            items(count = characters.itemCount, key = { index -> characters[index]?.id ?: index }) { index ->
+                characters[index]?.let { character ->
+                    CharacterCard(character, onClick = { onCharacterClick(character.id) })
+                }
             }
             if (characters.loadState.append is LoadState.Loading) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -111,12 +111,7 @@ fun CharactersScreen(
 }
 
 @Composable
-private fun FilterRow(
-    title: String,
-    options: List<String>,
-    selected: String,
-    onSelected: (String) -> Unit
-) {
+private fun FilterRow(title: String, options: List<String>, selected: String, onSelected: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(

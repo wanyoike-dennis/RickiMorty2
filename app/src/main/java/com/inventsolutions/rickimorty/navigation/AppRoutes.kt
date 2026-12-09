@@ -11,17 +11,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 object AppRoutes {
     const val HOME = "home"
     const val CHARACTERS = "characters"
+    const val CHARACTER_DETAILS = "character/{characterId}"
     const val LOCATIONS = "locations"
     const val EPISODES = "episodes"
     const val FAVOURITES = "favourites"
     const val SETTINGS = "settings"
+
+    fun characterDetails(characterId: Int): String = "character/$characterId"
 }
 
-data class TopLevelDestination(
-    val route: String,
-    val label: String,
-    val icon: ImageVector
-)
+data class TopLevelDestination(val route: String, val label: String, val icon: ImageVector)
 
 val topLevelDestinations = listOf(
     TopLevelDestination(AppRoutes.HOME, "Home", Icons.Outlined.Home),

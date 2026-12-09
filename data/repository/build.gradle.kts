@@ -18,10 +18,10 @@ dependencies {
     implementation(project(":domain:model"))
     implementation(project(":domain:repository"))
     implementation(project(":domain:usecase"))
-
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.room.ktx)
     implementation(libs.retrofit)
+    implementation(libs.kotlinx.serialization.json)
 }

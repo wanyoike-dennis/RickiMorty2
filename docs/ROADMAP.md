@@ -36,9 +36,18 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 4 — Character details
 
-- [ ] Character profile and status.
-- [ ] Origin and last-known location.
-- [ ] Episode appearances and navigation.
+**Status: implementation and automated verification complete on `feature/character-details`; stacked PR #4 is ready for review.**
+
+- [x] Character profile and status.
+- [x] Origin and last-known location.
+- [x] Episode appearances with episode titles, codes and air dates.
+- [x] Loading, error and retry states.
+- [x] Character-card click-through, detail route and back navigation.
+- [x] Add and pass ViewModel success/error tests.
+- [ ] Connect episode rows to episode detail navigation when Phase 5 introduces episode detail destinations.
+- [ ] Manual on-device review of the details screen.
+
+**Phase 4 verification:** User confirmed `.\gradlew.bat :app:assembleDebug` completed successfully in 3m 48s and `.\gradlew.bat test` completed successfully in 52s. Manual visual verification of the new details screen remains outstanding.
 
 ## Phase 5 — Locations and episodes
 
