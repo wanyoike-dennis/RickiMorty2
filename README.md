@@ -9,6 +9,7 @@ A modern Android companion for exploring the Rick and Morty multiverse, powered 
 - **Platform:** Android
 - **Language:** Kotlin
 - **UI:** Jetpack Compose + Material 3
+- **Navigation:** Navigation Compose 2.10.2
 - **Initial visual direction:** Dark sci-fi with portal-green accents
 - **Minimum Android version:** API 24
 
@@ -35,6 +36,8 @@ Presentation features depend on domain contracts, not directly on Retrofit DTOs 
 - **Build:** Gradle Kotlin DSL, version catalog, Android Gradle Plugin built-in Kotlin support and Jetpack Compose compiler plugin.
 
 The public API base URL is `https://rickandmortyapi.com/api/`. Network and database dependencies are provided from Hilt's application-wide `SingletonComponent`.
+
+The app shell now has a shared portal-themed design system and top-level destinations for Home, Characters, Locations, Episodes, Favourites and Settings. These feature screens are navigation/UI foundations; live API-backed content is planned for the character, location and episode implementation phases.
 
 ## Planned features
 
