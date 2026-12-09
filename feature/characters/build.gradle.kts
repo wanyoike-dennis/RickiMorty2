@@ -1,19 +1,15 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
     namespace = "com.inventsolutions.rickimorty.feature.characters"
-    compileSdk {
-        version = release(37)
-    }
-    defaultConfig {
-        minSdk = 24
-    }
-    buildFeatures {
-        compose = true
-    }
+    compileSdk { version = release(37) }
+    defaultConfig { minSdk = 24 }
+    buildFeatures { compose = true }
 }
 
 dependencies {
@@ -26,7 +22,16 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(project(":domain:model"))
     implementation(project(":domain:usecase"))
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.paging.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.hilt.android)
+    implementation(libs.coil.compose)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    ksp(libs.hilt.compiler)
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
 }

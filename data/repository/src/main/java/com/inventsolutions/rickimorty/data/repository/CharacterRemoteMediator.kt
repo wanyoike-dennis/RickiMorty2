@@ -1,0 +1,87 @@
+package com.inventsolutions.rickimorty.data.repository
+
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.LoadType
+import androidx.paging.PagingState
+import androidx.paging.RemoteMediator
+import androidx.room.withTransaction
+import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
+import com.inventsolutions.rickimorty.core.database.entity.CharacterEntity
+import com.inventsolutions.rickimorty.core.database.entity.CharacterRemoteKeyEntity
+import com.inventsolutions.rickimorty.data.mapper.toEntity
+import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
+import com.inventsolutions.rickimorty.domain.model.CharacterFilters
+import retrofit2.HttpException
+import java.io.IOException
+
+@OptIn(ExperimentalPagingApi::class)
+class CharacterRemoteMediator(
+    private val api: RickAndMortyApi,
+    private val database: RickiMortyDatabase,
+    private val filters: CharacterFilters
+) : RemoteMediator<Int, CharacterEntity>() {
+    private val characterDao = database.characterDao()
+    private val remoteKeyDao = database.characterRemoteKeyDao()
+    private val queryKey = filters.cacheKey()
+
+    override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
+
+    override suspend fun load(loadType: LoadType, state: PagingState<Int, CharacterEntity>): MediatorResult {
+        val page = when (loadType) {
+            LoadType.REFRESH -> 1
+            LoadType.PREPEND -> {
+                val first = state.firstItemOrNull()
+                    ?: return MediatorResult.Success(endOfPaginationReached = true)
+                val key = remoteKeyDao.remoteKey(queryKey, first.id)
+                    ?: return MediatorResult.Success(endOfPaginationReached = true)
+                key.previousKey ?: return MediatorResult.Success(endOfPaginationReached = true)
+            }
+            LoadType.APPEND -> {
+                val last = state.lastItemOrNull()
+                    ?: return MediatorResult.Success(endOfPaginationReached = true)
+                val key = remoteKeyDao.remoteKey(queryKey, last.id)
+                    ?: return MediatorResult.Success(endOfPaginationReached = true)
+                key.nextKey ?: return MediatorResult.Success(endOfPaginationReached = true)
+            }
+        }
+
+        return try {
+            val response = api.getCharacters(
+                page = page,
+                name = filters.name.trim().takeIf(String::isNotEmpty),
+                status = filters.status,
+                species = filters.species,
+                gender = filters.gender
+            )
+            val endReached = response.info.next == null
+            database.withTransaction {
+                if (loadType == LoadType.REFRESH) {
+                    remoteKeyDao.clearKeys(queryKey)
+                    characterDao.clearCharacters()
+                }
+                val previousKey = if (page == 1) null else page - 1
+                val nextKey = if (endReached) null else page + 1
+                val entities = response.results.mapIndexed { index, dto ->
+                    dto.toEntity().copy(pageNumber = page, pagePosition = index)
+                }
+                remoteKeyDao.insertKeys(
+                    entities.map { CharacterRemoteKeyEntity(queryKey, it.id, previousKey, nextKey) }
+                )
+                characterDao.upsertCharacters(entities)
+            }
+            MediatorResult.Success(endOfPaginationReached = endReached)
+        } catch (exception: HttpException) {
+            if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
+                database.withTransaction {
+                    remoteKeyDao.clearKeys(queryKey)
+                    characterDao.clearCharacters()
+                }
+                MediatorResult.Success(endOfPaginationReached = true)
+            } else MediatorResult.Error(exception)
+        } catch (exception: IOException) {
+            MediatorResult.Error(exception)
+        } catch (exception: Exception) {
+            MediatorResult.Error(exception)
+        }
+    }
+}
