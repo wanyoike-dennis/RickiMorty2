@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   pull_request:
-    branches: [develop, main, "feature/project-foundation"]
+    branches: [develop, main, "feature/project-foundation", "feature/design-system-navigation"]
   push:
     branches: [develop, main]
 
