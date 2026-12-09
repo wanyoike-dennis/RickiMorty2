@@ -13,5 +13,9 @@ android {
 }
 
 dependencies {
-    testImplementation(libs.junit)
+    api(libs.junit)
+    api(libs.mockk)
+    api(libs.turbine)
+    api(libs.kotlinx.coroutines.test)
+    api(libs.okhttp.mockwebserver)
 }
