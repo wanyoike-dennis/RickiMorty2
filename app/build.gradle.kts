@@ -7,20 +7,15 @@ plugins {
 
 android {
     namespace = "com.inventsolutions.rickimorty"
-    compileSdk {
-        version = release(37)
-    }
-
+    compileSdk { version = release(37) }
     defaultConfig {
         applicationId = "com.inventsolutions.rickimorty"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
         versionName = "2.0.0"
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
     buildTypes {
         release {
             optimization {
@@ -29,15 +24,11 @@ android {
             }
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    buildFeatures {
-        compose = true
-    }
+    buildFeatures { compose = true }
 }
 
 dependencies {
@@ -48,7 +39,6 @@ dependencies {
     implementation(project(":domain:model"))
     implementation(project(":domain:usecase"))
     implementation(project(":data:repository"))
-
     implementation(project(":feature:home"))
     implementation(project(":feature:characters"))
     implementation(project(":feature:characterdetails"))
@@ -67,10 +57,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-
     implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 
+    ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
