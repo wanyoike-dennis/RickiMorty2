@@ -23,4 +23,5 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.retrofit)
 }
