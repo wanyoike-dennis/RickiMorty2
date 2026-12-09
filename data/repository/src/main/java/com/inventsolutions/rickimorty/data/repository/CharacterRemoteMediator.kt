@@ -61,7 +61,9 @@ class CharacterRemoteMediator(
                 }
                 val previousKey = if (page == 1) null else page - 1
                 val nextKey = if (endReached) null else page + 1
-                val entities = response.results.map { it.toEntity() }
+                val entities = response.results.mapIndexed { index, dto ->
+                    dto.toEntity().copy(pageNumber = page, pagePosition = index)
+                }
                 remoteKeyDao.insertKeys(
                     entities.map { CharacterRemoteKeyEntity(queryKey, it.id, previousKey, nextKey) }
                 )
