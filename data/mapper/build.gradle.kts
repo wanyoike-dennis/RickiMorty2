@@ -12,4 +12,5 @@ dependencies {
     implementation(project(":domain:model"))
     implementation(project(":core:database"))
     implementation(project(":data:remote"))
+    testImplementation(libs.junit)
 }
