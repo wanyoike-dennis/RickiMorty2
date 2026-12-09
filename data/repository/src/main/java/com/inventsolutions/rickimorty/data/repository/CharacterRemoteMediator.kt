@@ -71,7 +71,7 @@ class CharacterRemoteMediator(
             }
             MediatorResult.Success(endOfPaginationReached = endReached)
         } catch (exception: HttpException) {
-            if (exception.code == 404 && loadType == LoadType.REFRESH) {
+            if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
                 database.withTransaction {
                     remoteKeyDao.clearKeys(queryKey)
                     characterDao.clearCharacters()
