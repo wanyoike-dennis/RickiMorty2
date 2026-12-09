@@ -21,8 +21,13 @@ import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.domain.model.Character
 
 @Composable
-fun CharacterCard(character: Character, modifier: Modifier = Modifier) {
+fun CharacterCard(
+    character: Character,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)

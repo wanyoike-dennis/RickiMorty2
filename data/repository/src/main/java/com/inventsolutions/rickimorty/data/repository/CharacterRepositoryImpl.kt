@@ -9,11 +9,18 @@ import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.data.local.CharacterLocalDataSource
 import com.inventsolutions.rickimorty.data.mapper.toDomain
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
+import com.inventsolutions.rickimorty.data.remote.dto.EpisodeDto
 import com.inventsolutions.rickimorty.domain.model.Character
+import com.inventsolutions.rickimorty.domain.model.CharacterDetails
 import com.inventsolutions.rickimorty.domain.model.CharacterFilters
+import com.inventsolutions.rickimorty.domain.model.EpisodeAppearance
 import com.inventsolutions.rickimorty.domain.repository.CharacterRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import javax.inject.Inject
 
 class CharacterRepositoryImpl @Inject constructor(
@@ -40,6 +47,45 @@ class CharacterRepositoryImpl @Inject constructor(
                 )
             }
         ).flow.map { pagingData -> pagingData.map { it.toDomain() } }
+
+    override suspend fun getCharacterDetails(characterId: Int): CharacterDetails {
+        val character = api.getCharacter(characterId)
+        val episodeIds = character.episode.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
+        val episodes = if (episodeIds.isEmpty()) {
+            emptyList()
+        } else {
+            val response = api.getEpisodes(episodeIds.joinToString(","))
+            val episodeDtos = when (response) {
+                is JsonArray -> response.map { Json.decodeFromJsonElement<EpisodeDto>(it) }
+                is JsonObject -> listOf(Json.decodeFromJsonElement<EpisodeDto>(response))
+                else -> emptyList()
+            }
+            val episodesById = episodeDtos.associateBy { it.id }
+            episodeIds.mapNotNull { id ->
+                episodesById[id]?.let {
+                    EpisodeAppearance(
+                        id = it.id,
+                        name = it.name,
+                        episodeCode = it.episode,
+                        airDate = it.air_date
+                    )
+                }
+            }
+        }
+
+        return CharacterDetails(
+            id = character.id,
+            name = character.name,
+            status = character.status,
+            species = character.species,
+            type = character.type,
+            gender = character.gender,
+            imageUrl = character.image,
+            originName = character.origin.name,
+            locationName = character.location.name,
+            episodeAppearances = episodes
+        )
+    }
 
     private companion object {
         const val NETWORK_PAGE_SIZE = 20

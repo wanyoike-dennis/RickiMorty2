@@ -2,6 +2,7 @@ package com.inventsolutions.rickimorty.data.remote.api
 
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterPageDto
+import kotlinx.serialization.json.JsonElement
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -18,4 +19,7 @@ interface RickAndMortyApi {
 
     @GET("character/{id}")
     suspend fun getCharacter(@Path("id") characterId: Int): CharacterDto
+
+    @GET("episode/{ids}")
+    suspend fun getEpisodes(@Path("ids") episodeIds: String): JsonElement
 }
