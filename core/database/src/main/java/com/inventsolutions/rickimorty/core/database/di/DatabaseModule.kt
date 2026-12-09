@@ -19,6 +19,8 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE characters ADD COLUMN type TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE characters ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE characters ADD COLUMN episodeCount INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE characters ADD COLUMN pageNumber INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE characters ADD COLUMN pagePosition INTEGER NOT NULL DEFAULT 0")
         db.execSQL("""
             CREATE TABLE IF NOT EXISTS character_remote_keys (
                 queryKey TEXT NOT NULL,
