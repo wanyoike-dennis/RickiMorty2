@@ -25,12 +25,14 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 3 — Character explorer
 
-**Status: implementation in progress on `feature/character-explorer`.** The first implementation pass adds the domain character/filter models, repository contract and use case; API query filters; Room-backed Paging 3 RemoteMediator; page-aware local cache; mapping; Hilt bindings; debounced search; status/species/gender filters; character grid and image loading; mapper/filter unit tests. Build and test verification is still pending.
+**Status: complete on `feature/character-explorer`.** The implementation includes domain character/filter models, repository contract and use case; API query filters; Room-backed Paging 3 RemoteMediator; page-aware local cache; mapping; Hilt bindings; debounced search; status/species/gender filters; character grid and image loading; and mapper/filter unit tests.
 
-- [ ] Implement and verify the remote data source and repository.
-- [ ] Implement and verify Paging 3 character pagination and Room cache.
-- [ ] Implement and verify search and status/species/gender filters.
-- [ ] Add and pass unit tests for pagination, mapping and ViewModel state.
+- [x] Implement and verify the remote data source and repository.
+- [x] Implement and verify Paging 3 character pagination and Room cache.
+- [x] Implement and verify search and status/species/gender filters.
+- [x] Add and pass unit tests for pagination, mapping and ViewModel state.
+
+**Phase 3 verification:** User confirmed `:app:assembleDebug` and `test` both completed successfully, launched the app successfully, and manually verified character loading, search, all three filters, pagination and offline caching.
 
 ## Phase 4 — Character details
 
