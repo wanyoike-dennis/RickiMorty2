@@ -55,20 +55,16 @@ class CharacterRepositoryImpl @Inject constructor(
             emptyList()
         } else {
             val response = api.getEpisodes(episodeIds.joinToString(","))
+            val episodeJson = Json { ignoreUnknownKeys = true }
             val episodeDtos = when (response) {
-                is JsonArray -> response.map { Json.decodeFromJsonElement<EpisodeDto>(it) }
-                is JsonObject -> listOf(Json.decodeFromJsonElement<EpisodeDto>(response))
+                is JsonArray -> response.map { episodeJson.decodeFromJsonElement<EpisodeDto>(it) }
+                is JsonObject -> listOf(episodeJson.decodeFromJsonElement<EpisodeDto>(response))
                 else -> emptyList()
             }
             val episodesById = episodeDtos.associateBy { it.id }
             episodeIds.mapNotNull { id ->
                 episodesById[id]?.let {
-                    EpisodeAppearance(
-                        id = it.id,
-                        name = it.name,
-                        episodeCode = it.episode,
-                        airDate = it.air_date
-                    )
+                    EpisodeAppearance(it.id, it.name, it.episode, it.air_date)
                 }
             }
         }
