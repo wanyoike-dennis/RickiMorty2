@@ -10,10 +10,10 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [x] Configure the initial multi-module Gradle structure.
 - [x] Separate app, core, domain, data and feature modules.
 - [x] Establish the dark sci-fi / portal-green theme foundation.
-- [ ] Add dependency injection and verify module wiring. (Hilt/KSP configuration and application graph added; verification pending.)
-- [ ] Add the network client and API configuration. (OkHttp, Retrofit, Kotlin Serialization and Rick and Morty endpoints added; verification pending.)
-- [ ] Add the database foundation and persistence configuration. (Room database, character entity/DAO and Hilt providers added; verification pending.)
-- [ ] Run Gradle sync, debug build and unit tests on the updated branch.
+- [x] Add dependency injection and verify module wiring (Hilt/KSP application graph; debug build passed).
+- [x] Add the network client and API configuration (OkHttp, Retrofit, Kotlin Serialization and Rick and Morty endpoints; debug build passed).
+- [x] Add the database foundation and persistence configuration (Room database, character entity/DAO and Hilt providers; debug build passed).
+- [x] Run Gradle sync, debug build and unit tests on the updated branch (user-confirmed successful build and test run).
 
 ## Phase 2 — Design system and navigation
 
