@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -13,4 +15,6 @@ dependencies {
     implementation(project(":domain:model"))
     implementation(project(":domain:repository"))
     implementation(libs.androidx.paging.runtime)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
 }
