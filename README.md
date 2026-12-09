@@ -18,13 +18,23 @@ The original [RickiMorty repository](https://github.com/wanyoike-dennis/RickiMor
 
 The application is organized as a multi-module project with clear boundaries:
 
-- app: application entry point and app-level composition.
-- core/*: shared infrastructure and design system.
+- app: application entry point, Hilt application graph and app-level composition.
+- core/*: shared infrastructure, network client, Room database, testing utilities and design system.
 - domain/*: business models, repository contracts and use cases.
 - data/*: remote/local data sources, mapping and repository implementations.
 - feature/*: independent user-facing feature modules.
 
 Presentation features depend on domain contracts, not directly on Retrofit DTOs or Room entities. Data implementations translate external and persisted representations into domain models.
+
+## Foundation technology
+
+- **Dependency injection:** Hilt with KSP.
+- **Networking:** Retrofit, OkHttp and Kotlin Serialization.
+- **Persistence:** Room with KSP.
+- **Testing:** JUnit, MockK, Turbine, kotlinx-coroutines-test and MockWebServer are catalogued for shared test setup.
+- **Build:** Gradle Kotlin DSL, version catalog, Android Gradle Plugin built-in Kotlin support and Jetpack Compose compiler plugin.
+
+The public API base URL is `https://rickandmortyapi.com/api/`. Network and database dependencies are provided from Hilt's application-wide `SingletonComponent`.
 
 ## Planned features
 
@@ -60,4 +70,4 @@ Run unit tests with:
 
 ## Roadmap
 
-See docs/ROADMAP.md for the phase-by-phase delivery plan and completion status.
+See docs/ROADMAP.md for the phase-by-phase delivery plan and completion status. Foundation items remain unchecked until the current branch passes local Gradle sync, build and tests.
