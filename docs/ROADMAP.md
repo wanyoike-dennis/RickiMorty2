@@ -17,9 +17,11 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 2 — Design system and navigation
 
-- [ ] Build reusable colors, typography, spacing, shapes and components. (Shared portal palette, typography, cards, section headings and search field added; local verification pending.)
-- [ ] Establish app navigation and top-level destinations. (Compose navigation shell and Home, Characters, Locations, Episodes, Favourites and Settings destinations added; local verification pending.)
-- [ ] Add responsive layouts and shared loading/error/empty states. (Shared loading, error and empty components added; responsive screen verification pending.)
+- [x] Build reusable colors, typography, spacing, shapes and components (shared portal palette, typography, cards, section headings and search field; debug build and tests passed).
+- [x] Establish app navigation and top-level destinations (Compose navigation shell with Home, Characters, Locations, Episodes, Favourites and Settings; all screens manually reviewed and confirmed working).
+- [x] Add responsive layouts and shared loading/error/empty states (shared feedback components and screen layouts; build, tests and user visual review passed).
+
+**Phase 2 verification:** User confirmed `:app:assembleDebug` and `test` both completed successfully, and confirmed every screen looks good on device/emulator. The native-library strip warning did not prevent packaging or build success.
 
 ## Phase 3 — Character explorer
 
