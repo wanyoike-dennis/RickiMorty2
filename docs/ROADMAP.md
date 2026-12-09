@@ -10,10 +10,10 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [x] Configure the initial multi-module Gradle structure.
 - [x] Separate app, core, domain, data and feature modules.
 - [x] Establish the dark sci-fi / portal-green theme foundation.
-- [ ] Add dependency injection and verify module wiring.
-- [ ] Add the network client and API configuration.
-- [ ] Add the database foundation and persistence configuration.
-- [ ] Run a clean Gradle sync, debug build and unit tests.
+- [ ] Add dependency injection and verify module wiring. (Hilt/KSP configuration and application graph added; verification pending.)
+- [ ] Add the network client and API configuration. (OkHttp, Retrofit, Kotlin Serialization and Rick and Morty endpoints added; verification pending.)
+- [ ] Add the database foundation and persistence configuration. (Room database, character entity/DAO and Hilt providers added; verification pending.)
+- [ ] Run Gradle sync, debug build and unit tests on the updated branch.
 
 ## Phase 2 — Design system and navigation
 
@@ -23,8 +23,7 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 3 — Character explorer
 
-- [ ] Implement API DTOs and serialization.
-- [ ] Implement remote data source and repository.
+- [ ] Implement the remote data source and repository.
 - [ ] Add Paging 3 character pagination.
 - [ ] Add search and status/species/gender filters.
 - [ ] Add unit tests for pagination, mapping and ViewModel state.
@@ -42,9 +41,9 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 6 — Favourites and offline support
 
-- [ ] Room entities, DAOs and migrations.
+- [ ] Add feature-specific cache policies and database migrations.
 - [ ] Favourite management.
-- [ ] Cached content and offline states.
+- [ ] Cached content, sync strategy and offline states.
 
 ## Phase 7 — Discovery enhancements
 
