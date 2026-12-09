@@ -17,9 +17,9 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 2 — Design system and navigation
 
-- [ ] Build reusable colors, typography, spacing, shapes and components.
-- [ ] Establish app navigation and top-level destinations.
-- [ ] Add responsive layouts and shared loading/error/empty states.
+- [ ] Build reusable colors, typography, spacing, shapes and components. (Shared portal palette, typography, cards, section headings and search field added; local verification pending.)
+- [ ] Establish app navigation and top-level destinations. (Compose navigation shell and Home, Characters, Locations, Episodes, Favourites and Settings destinations added; local verification pending.)
+- [ ] Add responsive layouts and shared loading/error/empty states. (Shared loading, error and empty components added; responsive screen verification pending.)
 
 ## Phase 3 — Character explorer
 
