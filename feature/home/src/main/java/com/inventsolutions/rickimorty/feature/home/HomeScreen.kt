@@ -57,8 +57,7 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(18.dp))
                     Text(
-                        text = "Every universe
-has a story.",
+                        text = "Every universe\\nhas a story.",
                         style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
