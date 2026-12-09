@@ -4,6 +4,7 @@ import androidx.paging.ExperimentalPagingApi
 import androidx.paging.LoadType
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
+import androidx.room.withTransaction
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.CharacterEntity
 import com.inventsolutions.rickimorty.core.database.entity.CharacterRemoteKeyEntity
@@ -19,35 +20,28 @@ class CharacterRemoteMediator(
     private val database: RickiMortyDatabase,
     private val filters: CharacterFilters
 ) : RemoteMediator<Int, CharacterEntity>() {
-
     private val characterDao = database.characterDao()
     private val remoteKeyDao = database.characterRemoteKeyDao()
     private val queryKey = filters.cacheKey()
 
-    override suspend fun initialize(): InitializeAction =
-        InitializeAction.LAUNCH_INITIAL_REFRESH
+    override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
 
-    override suspend fun load(
-        loadType: LoadType,
-        state: PagingState<Int, CharacterEntity>
-    ): MediatorResult {
+    override suspend fun load(loadType: LoadType, state: PagingState<Int, CharacterEntity>): MediatorResult {
         val page = when (loadType) {
             LoadType.REFRESH -> 1
             LoadType.PREPEND -> {
-                val firstItem = state.firstItemOrNull()
+                val first = state.firstItemOrNull()
                     ?: return MediatorResult.Success(endOfPaginationReached = true)
-                val key = remoteKeyDao.remoteKey(queryKey, firstItem.id)
+                val key = remoteKeyDao.remoteKey(queryKey, first.id)
                     ?: return MediatorResult.Success(endOfPaginationReached = true)
-                key.previousKey
-                    ?: return MediatorResult.Success(endOfPaginationReached = true)
+                key.previousKey ?: return MediatorResult.Success(endOfPaginationReached = true)
             }
             LoadType.APPEND -> {
-                val lastItem = state.lastItemOrNull()
+                val last = state.lastItemOrNull()
                     ?: return MediatorResult.Success(endOfPaginationReached = true)
-                val key = remoteKeyDao.remoteKey(queryKey, lastItem.id)
+                val key = remoteKeyDao.remoteKey(queryKey, last.id)
                     ?: return MediatorResult.Success(endOfPaginationReached = true)
-                key.nextKey
-                    ?: return MediatorResult.Success(endOfPaginationReached = true)
+                key.nextKey ?: return MediatorResult.Success(endOfPaginationReached = true)
             }
         }
 
@@ -60,18 +54,11 @@ class CharacterRemoteMediator(
                 gender = filters.gender
             )
             val endReached = response.info.next == null
-
-            database.withTransactionCompat {
+            database.withTransaction {
                 if (loadType == LoadType.REFRESH) {
                     remoteKeyDao.clearKeys(queryKey)
-                    characterDao.clearCharactersForQuery(
-                        name = filters.name.trim(),
-                        status = filters.status,
-                        species = filters.species,
-                        gender = filters.gender
-                    )
+                    characterDao.clearCharacters()
                 }
-
                 val previousKey = if (page == 1) null else page - 1
                 val nextKey = if (endReached) null else page + 1
                 val entities = response.results.map { it.toEntity() }
@@ -80,23 +67,15 @@ class CharacterRemoteMediator(
                 )
                 characterDao.upsertCharacters(entities)
             }
-
             MediatorResult.Success(endOfPaginationReached = endReached)
         } catch (exception: HttpException) {
             if (exception.code() == 404 && loadType == LoadType.REFRESH) {
-                database.withTransactionCompat {
+                database.withTransaction {
                     remoteKeyDao.clearKeys(queryKey)
-                    characterDao.clearCharactersForQuery(
-                        name = filters.name.trim(),
-                        status = filters.status,
-                        species = filters.species,
-                        gender = filters.gender
-                    )
+                    characterDao.clearCharacters()
                 }
                 MediatorResult.Success(endOfPaginationReached = true)
-            } else {
-                MediatorResult.Error(exception)
-            }
+            } else MediatorResult.Error(exception)
         } catch (exception: IOException) {
             MediatorResult.Error(exception)
         } catch (exception: Exception) {
