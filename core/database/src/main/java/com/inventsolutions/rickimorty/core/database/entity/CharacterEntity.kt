@@ -9,7 +9,10 @@ data class CharacterEntity(
     val name: String,
     val status: String,
     val species: String,
+    val type: String = "",
+    val gender: String = "",
     val imageUrl: String,
     val originName: String,
-    val locationName: String
+    val locationName: String,
+    val episodeCount: Int = 0
 )
