@@ -1,5 +1,6 @@
 package com.inventsolutions.rickimorty.feature.characterdetails
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,14 +26,14 @@ fun CharacterDetailsScreen(characterId: Int, viewModel: CharacterDetailsViewMode
         CharacterDetailsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator()
-                Text("Loading character profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Opening interdimensional file…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         is CharacterDetailsUiState.Error -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Unable to load character", style = MaterialTheme.typography.titleLarge)
+                Text("Signal lost", style = MaterialTheme.typography.titleLarge)
                 Text(current.message, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = viewModel::retry) { Text("Try again") }
+                Button(onClick = viewModel::retry) { Text("Reconnect") }
             }
         }
         is CharacterDetailsUiState.Success -> CharacterDetailsContent(current.character)
@@ -40,44 +42,97 @@ fun CharacterDetailsScreen(characterId: Int, viewModel: CharacterDetailsViewMode
 
 @Composable
 private fun CharacterDetailsContent(character: CharacterDetails) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        AsyncImage(character.imageUrl, character.name, Modifier.fillMaxWidth().height(320.dp), contentScale = ContentScale.Crop)
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(character.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val statusColor = when (character.status.lowercase()) {
-                    "alive" -> MaterialTheme.colorScheme.primary
-                    "dead" -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+    val statusColor = when (character.status.lowercase()) {
+        "alive" -> MaterialTheme.colorScheme.primary
+        "dead" -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.tertiary
+    }
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().height(370.dp)) {
+            AsyncImage(
+                model = character.imageUrl,
+                contentDescription = character.name,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.background.copy(alpha = 0.02f),
+                            MaterialTheme.colorScheme.background.copy(alpha = 0.10f),
+                            MaterialTheme.colorScheme.background
+                        ),
+                        startY = 120f
+                    )
+                )
+            )
+            Column(
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text("MULTIVERSE PERSONNEL FILE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(character.name, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = statusColor.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
+                        Text(
+                            character.status.uppercase(),
+                            Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            color = statusColor,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    Surface(color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
+                        Text(
+                            character.species,
+                            Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.tertiary,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
-                Surface(color = statusColor.copy(alpha = .14f), shape = RoundedCornerShape(50)) {
-                    Text(character.status, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = statusColor)
-                }
-                Text(character.species, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            DetailSection("About") {
+        }
+
+        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            DetailSection("Biological classification", "01 / IDENTITY") {
                 DetailRow("Species", character.species)
-                DetailRow("Type", character.type.ifBlank { "—" })
+                DetailRow("Type", character.type.ifBlank { "Not classified" })
                 DetailRow("Gender", character.gender)
             }
-            DetailSection("Whereabouts") {
-                DetailRow("Origin", character.originName)
-                DetailRow("Last known location", character.locationName)
+            DetailSection("Dimensional coordinates", "02 / WHEREABOUTS") {
+                DetailRow("Origin dimension", character.originName)
+                DetailRow("Last detected location", character.locationName)
             }
-            DetailSection("Episode appearances (" + character.episodeAppearances.size + ")") {
-                if (character.episodeAppearances.isEmpty()) Text("No episode appearances available.")
-                else character.episodeAppearances.forEach { EpisodeRow(it) }
+            DetailSection("Recorded appearances", "03 / ARCHIVE  •  ${character.episodeAppearances.size}") {
+                if (character.episodeAppearances.isEmpty()) {
+                    Text("No episode records available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    character.episodeAppearances.forEach { EpisodeRow(it) }
+                }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun DetailSection(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+private fun DetailSection(title: String, index: String, content: @Composable () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+    ) {
+        Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Text(index, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
             content()
         }
     }
@@ -86,15 +141,22 @@ private fun DetailSection(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun DetailRow(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
 @Composable
 private fun EpisodeRow(episode: EpisodeAppearance) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(episode.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-        Text(listOf(episode.episodeCode, episode.airDate).filter(String::isNotBlank).joinToString(" • "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(episode.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        Text(
+            listOf(episode.episodeCode, episode.airDate).filter(String::isNotBlank).joinToString("  •  "),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary
+        )
     }
 }
