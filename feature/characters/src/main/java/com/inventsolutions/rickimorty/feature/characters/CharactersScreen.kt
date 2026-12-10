@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +92,7 @@ fun CharactersScreen(
                 EmptyState(
                     title = "No life-forms detected",
                     message = "Try another name or reset one of the field filters.",
-                    icon = androidx.compose.material.icons.Icons.Outlined.PersonSearch,
+                    icon = Icons.Outlined.Search,
                     modifier = Modifier.padding(top = 36.dp)
                 )
             }
