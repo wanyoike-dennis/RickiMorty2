@@ -7,24 +7,25 @@ import androidx.compose.runtime.Composable
 
 private val DarkColors = darkColorScheme(
     primary = PortalGreen,
-    onPrimary = SpaceBackground,
+    onPrimary = Color(0xFF18210D),
     secondary = PortalMint,
-    onSecondary = SpaceBackground,
-    tertiary = PortalBlue,
+    onSecondary = Color(0xFF06231D),
+    tertiary = PortalViolet,
     background = SpaceBackground,
     onBackground = SpaceText,
     surface = SpaceSurface,
     onSurface = SpaceText,
     surfaceVariant = SpaceSurfaceVariant,
     onSurfaceVariant = SpaceMutedText,
-    outline = SpaceOutline
+    outline = SpaceOutline,
+    error = Color(0xFFFF7188)
 )
 
 private val LightColors = lightColorScheme(
     primary = PortalGreenDeep,
-    onPrimary = SpaceBackground,
+    onPrimary = Color(0xFF14200A),
     secondary = PortalMint,
-    tertiary = PortalBlue
+    tertiary = PortalViolet
 )
 
 @Composable
