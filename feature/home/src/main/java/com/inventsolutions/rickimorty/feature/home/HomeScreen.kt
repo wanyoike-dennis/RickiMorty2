@@ -198,8 +198,7 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "A UNIVERSE
-OF BAD IDEAS.",
+                    "A UNIVERSE\nOF BAD IDEAS.",
                     style = MaterialTheme.typography.displaySmall,
                     color = Color(0xFFF6F2FF),
                     lineHeight = MaterialTheme.typography.displaySmall.lineHeight
