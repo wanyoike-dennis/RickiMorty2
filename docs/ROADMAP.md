@@ -44,7 +44,7 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [x] Add persistence, repository, ViewModel and offline fallback tests.
 - [x] Verify Room migrations, build, tests and manual offline behaviour.
 ## Phase 7 — Discovery enhancements
-**Status: implementation starting on feature/discovery-enhancements, based on feature/favourites-offline.**
+**Status: implementation in progress on feature/discovery-enhancements, based on feature/favourites-offline. Recently viewed persistence, record-on-success tracking, Home history UI and random discovery flow are implemented; local build and tests are pending.**
 
 ### Recently viewed
 - [ ] Add a Room-backed recently viewed history for characters, locations and episodes.
