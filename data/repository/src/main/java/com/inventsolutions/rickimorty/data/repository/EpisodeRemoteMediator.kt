@@ -26,11 +26,7 @@ class EpisodeRemoteMediator(
     private val queryCache = database.episodeQueryCacheDao()
     private val keys = database.cachedPageKeyDao()
 
-    override suspend fun initialize(): InitializeAction {
-        val cachedAt = episodes.latestCachedAt(queryKey)
-        val isFresh = cachedAt != null && System.currentTimeMillis() - cachedAt < CACHE_TTL_MS
-        return if (isFresh) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
-    }
+    override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
 
     override suspend fun load(loadType: LoadType, state: PagingState<Int, EpisodeEntity>): MediatorResult {
         val page = when (loadType) {
@@ -92,7 +88,4 @@ class EpisodeRemoteMediator(
         }
     }
 
-    private companion object {
-        const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
-    }
 }
