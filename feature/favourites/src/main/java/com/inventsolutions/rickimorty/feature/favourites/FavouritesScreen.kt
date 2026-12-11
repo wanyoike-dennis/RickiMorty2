@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +78,7 @@ fun FavouritesScreen(
                 EmptyState(
                     title = if (searchText.isBlank()) "Your index is empty" else "No saved records match",
                     message = if (searchText.isBlank()) "Save a character or location using the heart icon to build your collection." else "Try another search term.",
+                    icon = Icons.Outlined.FavoriteBorder,
                     modifier = Modifier.padding(vertical = 24.dp)
                 )
             }
