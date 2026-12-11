@@ -3,18 +3,26 @@ package com.inventsolutions.rickimorty.feature.locations
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
+import com.inventsolutions.rickimorty.domain.model.Location
 import com.inventsolutions.rickimorty.domain.model.LocationDetails
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
+import com.inventsolutions.rickimorty.domain.model.SavedItem
+import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationsUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedIdsUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -28,7 +36,10 @@ sealed interface LocationDetailsUiState {
 @HiltViewModel
 class LocationsViewModel @Inject constructor(
     getLocations: GetLocationsUseCase,
-    private val getLocationDetails: GetLocationDetailsUseCase
+    private val getLocationDetails: GetLocationDetailsUseCase,
+    observeSavedIds: ObserveSavedIdsUseCase,
+    private val saveItem: SaveItemUseCase,
+    private val removeSavedItem: RemoveSavedItemUseCase
 ) : ViewModel() {
     private val _filters = MutableStateFlow(LocationFilters())
     val filters = _filters.asStateFlow()
@@ -43,6 +54,8 @@ class LocationsViewModel @Inject constructor(
     val dimensionText = _dimensionText.asStateFlow()
 
     val locations = _filters.flatMapLatest(getLocations::invoke).cachedIn(viewModelScope)
+    val savedLocationIds = observeSavedIds(SavedItemType.LOCATION)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     private var filterJob: Job? = null
 
     private val _detailsState = MutableStateFlow<LocationDetailsUiState>(LocationDetailsUiState.Loading)
@@ -74,6 +87,46 @@ class LocationsViewModel @Inject constructor(
                 type = _typeText.value.trim().takeIf(String::isNotBlank),
                 dimension = _dimensionText.value.trim().takeIf(String::isNotBlank)
             )
+        }
+    }
+
+    fun toggleSaved(location: Location) {
+        viewModelScope.launch {
+            if (location.id in savedLocationIds.value) {
+                removeSavedItem(SavedItemType.LOCATION, location.id)
+            } else {
+                saveItem(
+                    SavedItem(
+                        id = location.id,
+                        type = SavedItemType.LOCATION,
+                        title = location.name,
+                        imageUrl = "",
+                        subtitle = location.type.ifBlank { "Unknown type" },
+                        description = location.dimension.ifBlank { "Unknown dimension" },
+                        savedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    fun toggleSaved(location: LocationDetails) {
+        viewModelScope.launch {
+            if (location.id in savedLocationIds.value) {
+                removeSavedItem(SavedItemType.LOCATION, location.id)
+            } else {
+                saveItem(
+                    SavedItem(
+                        id = location.id,
+                        type = SavedItemType.LOCATION,
+                        title = location.name,
+                        imageUrl = "",
+                        subtitle = location.type.ifBlank { "Unknown type" },
+                        description = location.dimension.ifBlank { "Unknown dimension" },
+                        savedAt = System.currentTimeMillis()
+                    )
+                )
+            }
         }
     }
 
