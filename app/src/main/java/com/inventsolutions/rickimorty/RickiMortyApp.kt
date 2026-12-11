@@ -31,6 +31,7 @@ import com.inventsolutions.rickimorty.feature.home.HomeScreen
 import com.inventsolutions.rickimorty.feature.locations.LocationDetailsScreen
 import com.inventsolutions.rickimorty.feature.locations.LocationsScreen
 import com.inventsolutions.rickimorty.feature.settings.SettingsScreen
+import com.inventsolutions.rickimorty.domain.model.DiscoveryType
 import com.inventsolutions.rickimorty.navigation.AppRoutes
 import com.inventsolutions.rickimorty.navigation.topLevelDestinations
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,7 +84,14 @@ fun RickiMortyApp() {
                 HomeScreen(
                     onExploreCharacters = { navController.navigate(AppRoutes.CHARACTERS) },
                     onExploreLocations = { navController.navigate(AppRoutes.LOCATIONS) },
-                    onExploreEpisodes = { navController.navigate(AppRoutes.EPISODES) })
+                    onExploreEpisodes = { navController.navigate(AppRoutes.EPISODES) },
+                    onDiscoveryClick = { type, id ->
+                        when (type) {
+                            DiscoveryType.CHARACTER -> navController.navigate(AppRoutes.characterDetails(id))
+                            DiscoveryType.LOCATION -> navController.navigate(AppRoutes.locationDetails(id))
+                            DiscoveryType.EPISODE -> navController.navigate(AppRoutes.episodeDetails(id))
+                        }
+                    })
             }
             composable(AppRoutes.CHARACTERS) {
                 CharactersScreen(onCharacterClick = { id ->
