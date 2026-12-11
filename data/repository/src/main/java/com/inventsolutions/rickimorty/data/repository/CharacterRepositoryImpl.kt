@@ -40,6 +40,7 @@ class CharacterRepositoryImpl @Inject constructor(
             remoteMediator = CharacterRemoteMediator(api, database, filters),
             pagingSourceFactory = {
                 localDataSource.pagingSource(
+                    queryKey = filters.cacheKey(),
                     name = filters.name.trim(),
                     status = filters.status,
                     species = filters.species,
