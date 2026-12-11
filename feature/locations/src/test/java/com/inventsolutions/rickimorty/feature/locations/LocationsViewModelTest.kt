@@ -50,19 +50,11 @@ class LocationsViewModelTest {
     }
 
     @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
+    fun tearDown() { Dispatchers.resetMain() }
 
     @Test
     fun `loadDetails exposes location and residents on success`() = runTest(dispatcher) {
-        val details = LocationDetails(
-            id = 3,
-            name = "Citadel of Ricks",
-            type = "Space station",
-            dimension = "unknown",
-            residents = emptyList()
-        )
+        val details = LocationDetails(3, "Citadel of Ricks", "Space station", "unknown", emptyList())
         coEvery { getLocationDetails(3) } returns details
 
         viewModel.loadDetails(3)
@@ -72,14 +64,14 @@ class LocationsViewModelTest {
     }
 
     @Test
-    fun `loadDetails exposes a readable error when no snapshot exists`() = runTest(dispatcher) {
-        coEvery { getLocationDetails(4) } throws IllegalStateException("Network unavailable")
+    fun `loadDetails exposes a friendly error when no snapshot exists`() = runTest(dispatcher) {
+        coEvery { getLocationDetails(4) } throws IllegalStateException("Unable to resolve host")
 
         viewModel.loadDetails(4)
         advanceUntilIdle()
 
         assertEquals(
-            "Network unavailable",
+            "This location couldn't be loaded. Check your connection and try again.",
             (viewModel.detailsState.value as LocationDetailsUiState.Error).message
         )
     }
