@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.dao.CharacterDao
+import com.inventsolutions.rickimorty.core.database.dao.CharacterQueryCacheDao
 import com.inventsolutions.rickimorty.core.database.dao.CharacterRemoteKeyDao
 import com.inventsolutions.rickimorty.core.database.dao.SavedItemDao
 import dagger.Module
@@ -51,6 +52,21 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+private val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS character_query_cache (
+                queryKey TEXT NOT NULL,
+                characterId INTEGER NOT NULL,
+                pageNumber INTEGER NOT NULL,
+                pagePosition INTEGER NOT NULL,
+                PRIMARY KEY(queryKey, characterId)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_character_query_cache_queryKey_pageNumber_pagePosition ON character_query_cache(queryKey, pageNumber, pagePosition)")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -58,7 +74,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): RickiMortyDatabase =
         Room.databaseBuilder(context, RickiMortyDatabase::class.java, "rickimorty.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
 
     @Provides
@@ -70,4 +86,7 @@ object DatabaseModule {
 
     @Provides
     fun provideSavedItemDao(database: RickiMortyDatabase): SavedItemDao = database.savedItemDao()
+
+    @Provides
+    fun provideCharacterQueryCacheDao(database: RickiMortyDatabase): CharacterQueryCacheDao = database.characterQueryCacheDao()
 }
