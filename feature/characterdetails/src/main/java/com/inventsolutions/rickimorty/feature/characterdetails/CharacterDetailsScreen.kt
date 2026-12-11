@@ -93,7 +93,7 @@ private fun CharacterDetailsContent(character: CharacterDetails, isSaved: Boolea
             ) {
                 Text("MULTIVERSE PERSONNEL FILE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(character.name, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
-                if (isOfflineSnapshot) Text("OFFLINE SAVED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                if (isOfflineSnapshot) Text("OFFLINE CACHED COPY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = statusColor.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
                         Text(
