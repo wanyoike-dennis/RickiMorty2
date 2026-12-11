@@ -1,12 +1,11 @@
 package com.inventsolutions.rickimorty
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.inventsolutions.rickimorty.MainActivity
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,23 +18,23 @@ class RickiMortyNavigationTest {
 
     @Test
     fun homeScreenShowsPrimaryExploreAction() {
-        composeRule.onNodeWithText("EXPLORE THE MULTIVERSE").assertExists()
-        composeRule.onNodeWithText("Where to, traveler?").assertExists()
+        composeRule.onNodeWithText("EXPLORE THE MULTIVERSE").assertIsDisplayed()
+        composeRule.onNodeWithText("Where to, traveler?").assertIsDisplayed()
     }
 
     @Test
     fun exploreActionOpensCharacterExplorerWithLabeledSearch() {
         composeRule.onNodeWithText("EXPLORE THE MULTIVERSE").performClick()
 
-        composeRule.onNodeWithText("Characters").assertExists()
-        composeRule.onNodeWithText("Search characters").assertExists()
-        composeRule.onNodeWithContentDescription("Settings").assertExists()
+        composeRule.onNodeWithText("Characters").assertIsDisplayed()
+        composeRule.onNodeWithText("Search characters").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Settings").assertIsDisplayed()
     }
 
     @Test
     fun settingsActionOpensSettingsScreen() {
         composeRule.onNodeWithContentDescription("Settings").performClick()
 
-        composeRule.onNodeWithText("Settings").assertExists()
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
     }
 }
