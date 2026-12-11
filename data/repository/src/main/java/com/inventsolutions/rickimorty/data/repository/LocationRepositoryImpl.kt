@@ -81,7 +81,7 @@ class LocationRepositoryImpl @Inject constructor(
             throw cancellation
         } catch (exception: Exception) {
             val cached = database.locationDao().getById(locationId)
-            if (cached?.detailsCached == true) {
+            if (cached != null) {
                 val residents = runCatching {
                     json.decodeFromString<List<CharacterDto>>(cached.residentSnapshotsJson)
                 }.getOrDefault(emptyList())
