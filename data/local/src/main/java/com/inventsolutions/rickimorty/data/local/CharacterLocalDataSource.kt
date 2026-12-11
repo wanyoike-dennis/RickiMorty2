@@ -2,13 +2,11 @@ package com.inventsolutions.rickimorty.data.local
 
 import androidx.paging.PagingSource
 import com.inventsolutions.rickimorty.core.database.dao.CharacterDao
-import com.inventsolutions.rickimorty.core.database.dao.CharacterQueryCacheDao
 import com.inventsolutions.rickimorty.core.database.entity.CharacterEntity
 import javax.inject.Inject
 
 class CharacterLocalDataSource @Inject constructor(
-    private val characterDao: CharacterDao,
-    private val queryCacheDao: CharacterQueryCacheDao
+    private val characterDao: CharacterDao
 ) {
     fun pagingSource(
         queryKey: String,
