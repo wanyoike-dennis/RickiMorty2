@@ -68,7 +68,7 @@ fun LocationDetailsScreen(
                 contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                if (result.isOfflineSnapshot) item {
+                if (result.isOfflineSnapshot) {
                     item {
                         Text("OFFLINE SAVED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
