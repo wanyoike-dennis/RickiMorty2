@@ -2,6 +2,7 @@ package com.inventsolutions.rickimorty.feature.locations
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +31,7 @@ fun LocationCard(
     onFavoriteClick: () -> Unit = {}
 ) {
     PortalCard(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(

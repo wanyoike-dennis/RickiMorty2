@@ -62,7 +62,7 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            PortalSearchField(searchText, viewModel::updateSearch, placeholder = "Search episodes by title")
+            PortalSearchField(searchText, viewModel::updateSearch, placeholder = "Search episodes by title", label = "Search episodes")
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

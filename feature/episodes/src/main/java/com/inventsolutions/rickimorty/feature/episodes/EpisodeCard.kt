@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
@@ -17,7 +18,7 @@ import com.inventsolutions.rickimorty.core.designsystem.component.PortalCard
 import com.inventsolutions.rickimorty.domain.model.Episode
 @Composable
 fun EpisodeCard(episode: Episode, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PortalCard(modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    PortalCard(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Outlined.PlayArrow, null, tint = MaterialTheme.colorScheme.primary)
             Text(episode.code, style = MaterialTheme.typography.labelLarge,

@@ -95,7 +95,8 @@ fun LocationsScreen(
             PortalSearchField(
                 value = searchText,
                 onValueChange = viewModel::updateSearch,
-                placeholder = "Search worlds and locations"
+                placeholder = "Search worlds and locations",
+                label = "Search locations"
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {

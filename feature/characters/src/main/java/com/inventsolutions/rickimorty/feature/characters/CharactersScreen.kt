@@ -64,7 +64,8 @@ fun CharactersScreen(
             PortalSearchField(
                 value = searchText,
                 onValueChange = viewModel::updateSearch,
-                placeholder = "Find a life-form by name"
+                placeholder = "Find a life-form by name",
+                label = "Search characters"
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
