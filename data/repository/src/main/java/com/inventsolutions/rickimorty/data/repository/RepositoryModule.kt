@@ -1,6 +1,7 @@
 package com.inventsolutions.rickimorty.data.repository
 
 import com.inventsolutions.rickimorty.domain.repository.CharacterRepository
+import com.inventsolutions.rickimorty.domain.repository.SavedItemsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -15,4 +16,10 @@ abstract class RepositoryModule {
     abstract fun bindCharacterRepository(
         implementation: CharacterRepositoryImpl
     ): CharacterRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSavedItemsRepository(
+        implementation: SavedItemsRepositoryImpl
+    ): SavedItemsRepository
 }
