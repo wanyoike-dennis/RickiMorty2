@@ -25,11 +25,11 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [ ] Manual review of character details.
 ## Phase 5 — Locations and episodes
 **Locations:** Implemented and locally verified on feature/locations-explorer. User approved restored cosmic redesign.
-**Episodes:** Implementation in progress on feature/episodes-explorer, based on the verified Locations branch.
+**Episodes:** Implemented and manually verified on feature/episodes-explorer. User confirmed loading, search, season filters, pagination, episode details, character appearances and character navigation.
 - [x] Location list, details and resident-to-character navigation.
-- [ ] Episode list, search, season filtering and pagination.
-- [ ] Episode details and character appearances.
-- [ ] Character navigation, automated tests and manual verification.
+- [x] Episode list, search, season filtering and pagination.
+- [x] Episode details and character appearances.
+- [x] Character navigation, automated tests and manual verification.
 ## Phase 6 — Favourites and offline support
 - [ ] Favourite management, cache policies, sync and offline states.
 ## Phase 7 — Discovery enhancements
