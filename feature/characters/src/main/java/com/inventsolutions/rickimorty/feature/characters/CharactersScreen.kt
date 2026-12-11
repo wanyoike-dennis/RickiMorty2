@@ -46,6 +46,7 @@ fun CharactersScreen(
     val filters by viewModel.filters.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val characters = viewModel.characters.collectAsLazyPagingItems()
+    val savedCharacterIds by viewModel.savedCharacterIds.collectAsState()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 158.dp),
@@ -119,7 +120,12 @@ fun CharactersScreen(
             }
             items(count = characters.itemCount, key = { index -> characters[index]?.id ?: index }) { index ->
                 characters[index]?.let { character ->
-                    CharacterCard(character, onClick = { onCharacterClick(character.id) })
+                    CharacterCard(
+                        character = character,
+                        onClick = { onCharacterClick(character.id) },
+                        isSaved = character.id in savedCharacterIds,
+                        onFavoriteClick = { viewModel.toggleSaved(character) }
+                    )
                 }
             }
             if (characters.loadState.append is LoadState.Loading) {
