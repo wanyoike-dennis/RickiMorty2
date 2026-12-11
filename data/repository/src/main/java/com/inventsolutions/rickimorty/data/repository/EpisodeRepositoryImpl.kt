@@ -81,7 +81,7 @@ class EpisodeRepositoryImpl @Inject constructor(
             throw cancellation
         } catch (exception: Exception) {
             val cached = database.episodeDao().getById(episodeId)
-            if (cached?.detailsCached == true) {
+            if (cached != null) {
                 val characters = runCatching {
                     json.decodeFromString<List<CharacterDto>>(cached.characterSnapshotsJson)
                 }.getOrDefault(emptyList())
