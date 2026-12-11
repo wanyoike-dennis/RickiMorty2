@@ -69,7 +69,7 @@ fun LocationDetailsScreen(
             ) {
                 if (result.isOfflineSnapshot) {
                     item {
-                        Text("OFFLINE SAVED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text("OFFLINE CACHED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 item {
@@ -81,7 +81,7 @@ fun LocationDetailsScreen(
                         Column(Modifier.weight(1f)) {
                             SectionHeader(
                                 title = location.name,
-                                subtitle = if (result.isOfflineSnapshot) "Location #${location.id} · resident records not cached" else "Location #${location.id} · ${location.residents.size} known residents"
+                                subtitle = if (result.isOfflineSnapshot) "Location #${location.id} · offline cached snapshot" else "Location #${location.id} · ${location.residents.size} known residents"
                             )
                         }
                         IconButton(onClick = { viewModel.toggleSaved(location) }) {
@@ -112,7 +112,7 @@ fun LocationDetailsScreen(
                     item {
                         EmptyState(
                             title = "No residents listed",
-                            message = if (result.isOfflineSnapshot) "Resident records are not stored in the offline snapshot." else "The API has no resident records for this location.",
+                            message = if (result.isOfflineSnapshot) "No resident records were available in the cached snapshot." else "The API has no resident records for this location.",
                             icon = Icons.Outlined.Public,
                             modifier = Modifier.padding(vertical = 28.dp)
                         )
