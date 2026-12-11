@@ -42,7 +42,7 @@ class LocationsViewModel @Inject constructor(
     val dimensionText = _dimensionText.asStateFlow()
 
     val locations = _filters.flatMapLatest(getLocations::invoke).cachedIn(viewModelScope)
-    private var searchJob: Job? = null
+    private var filterJob: Job? = null
 
     private val _detailsState = MutableStateFlow<LocationDetailsUiState>(LocationDetailsUiState.Loading)
     val detailsState = _detailsState.asStateFlow()
@@ -51,21 +51,29 @@ class LocationsViewModel @Inject constructor(
 
     fun updateSearch(query: String) {
         _searchText.value = query
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            delay(350)
-            _filters.value = _filters.value.copy(name = query)
-        }
+        scheduleFilterUpdate()
     }
 
     fun updateType(query: String) {
         _typeText.value = query
-        _filters.value = _filters.value.copy(type = query.trim().takeIf(String::isNotBlank))
+        scheduleFilterUpdate()
     }
 
     fun updateDimension(query: String) {
         _dimensionText.value = query
-        _filters.value = _filters.value.copy(dimension = query.trim().takeIf(String::isNotBlank))
+        scheduleFilterUpdate()
+    }
+
+    private fun scheduleFilterUpdate() {
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch {
+            delay(350)
+            _filters.value = LocationFilters(
+                name = _searchText.value,
+                type = _typeText.value.trim().takeIf(String::isNotBlank),
+                dimension = _dimensionText.value.trim().takeIf(String::isNotBlank)
+            )
+        }
     }
 
     fun loadDetails(locationId: Int) {
