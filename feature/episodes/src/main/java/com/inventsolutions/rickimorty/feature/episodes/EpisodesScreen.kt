@@ -99,7 +99,7 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
                     }
                 }
                 items(episodes.itemCount, key = { index -> episodes[index]?.id ?: index }) { index ->
-                    episodes[index]?.let { episode -> EpisodeCard(episode) { onEpisodeClick(episode.id) } }
+                    episodes[index]?.let { episode -> EpisodeCard(episode, onClick = { onEpisodeClick(episode.id) }) }
                 }
                 if (episodes.loadState.append is LoadState.Loading)
                     item(span = { GridItemSpan(maxLineSpan) }) { LoadingState("Opening the next archive page…", Modifier.padding(12.dp)) }
