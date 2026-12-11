@@ -8,7 +8,6 @@ import androidx.paging.map
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
 import com.inventsolutions.rickimorty.data.mapper.toDetails
-import com.inventsolutions.rickimorty.data.mapper.toDomain
 import com.inventsolutions.rickimorty.data.mapper.toEpisodeCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
@@ -41,7 +40,7 @@ class EpisodeRepositoryImpl @Inject constructor(
                 val queryKey = listOf(filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
                 database.episodeDao().pagingSource(queryKey, filters.name.trim(), filters.seasonCode)
             }
-        ).flow.map { data -> data.map(EpisodeEntity::toDomain) }
+        ).flow.map { data -> data.map { it.toDomain() } }
 
     override suspend fun getEpisodeDetails(episodeId: Int): EpisodeDetails {
         try {
@@ -72,6 +71,7 @@ class EpisodeRepositoryImpl @Inject constructor(
                         detailsCached = true,
                         updatedAt = System.currentTimeMillis()
                     )
+            )
             return episode.toDetails(characterDtos.map { it.toEpisodeCharacter() })
         } catch (cancellation: CancellationException) {
             throw cancellation
