@@ -26,9 +26,11 @@ class EpisodeRemoteMediator(
     private val queryCache = database.episodeQueryCacheDao()
     private val keys = database.cachedPageKeyDao()
 
-    override suspend fun initialize(): InitializeAction =
-        if (episodes.countCachedForQuery(queryKey) > 0) InitializeAction.SKIP_INITIAL_REFRESH
-        else InitializeAction.LAUNCH_INITIAL_REFRESH
+    override suspend fun initialize(): InitializeAction {
+        val cachedAt = episodes.latestCachedAt(queryKey)
+        val isFresh = cachedAt != null && System.currentTimeMillis() - cachedAt < CACHE_TTL_MS
+        return if (isFresh) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
+    }
 
     override suspend fun load(loadType: LoadType, state: PagingState<Int, EpisodeEntity>): MediatorResult {
         val page = when (loadType) {
@@ -54,8 +56,20 @@ class EpisodeRemoteMediator(
                     keys.clear(queryKey)
                     queryCache.clear(queryKey)
                 }
+                val existing = episodes.getByIds(response.results.map { it.id }).associateBy { it.id }
+                val now = System.currentTimeMillis()
                 val entities = response.results.map { dto ->
-                    EpisodeEntity(dto.id, dto.name, dto.air_date, dto.episode, dto.characters.size)
+                    val cached = existing[dto.id]
+                    EpisodeEntity(
+                        id = dto.id,
+                        name = dto.name,
+                        airDate = dto.air_date,
+                        code = dto.episode,
+                        characterCount = dto.characters.size,
+                        characterSnapshotsJson = cached?.characterSnapshotsJson ?: "[]",
+                        detailsCached = cached?.detailsCached ?: false,
+                        updatedAt = now
+                    )
                 }
                 episodes.upsertAll(entities)
                 queryCache.upsert(entities.mapIndexed { index, item ->
@@ -76,5 +90,9 @@ class EpisodeRemoteMediator(
         } catch (exception: Exception) {
             MediatorResult.Error(exception)
         }
+    }
+
+    private companion object {
+        const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
     }
 }
