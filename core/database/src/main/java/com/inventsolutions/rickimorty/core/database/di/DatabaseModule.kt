@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.dao.CharacterDao
 import com.inventsolutions.rickimorty.core.database.dao.CharacterRemoteKeyDao
+import com.inventsolutions.rickimorty.core.database.dao.SavedItemDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,6 +34,23 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS saved_items (
+                itemType TEXT NOT NULL,
+                itemId INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                imageUrl TEXT NOT NULL,
+                subtitle TEXT NOT NULL,
+                description TEXT NOT NULL,
+                savedAt INTEGER NOT NULL,
+                PRIMARY KEY(itemType, itemId)
+            )
+        """.trimIndent())
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -40,7 +58,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): RickiMortyDatabase =
         Room.databaseBuilder(context, RickiMortyDatabase::class.java, "rickimorty.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides
@@ -49,4 +67,7 @@ object DatabaseModule {
     @Provides
     fun provideCharacterRemoteKeyDao(database: RickiMortyDatabase): CharacterRemoteKeyDao =
         database.characterRemoteKeyDao()
+
+    @Provides
+    fun provideSavedItemDao(database: RickiMortyDatabase): SavedItemDao = database.savedItemDao()
 }
