@@ -60,17 +60,20 @@ class EpisodeRepositoryImpl @Inject constructor(
             } catch (_: Exception) {
                 emptyList()
             }
+            val previous = database.episodeDao().getById(episode.id)
+            val hasCompleteCharacters = characterDtos.size == characterIds.size
             database.episodeDao().upsert(
-                    EpisodeEntity(
-                        id = episode.id,
-                        name = episode.name,
-                        airDate = episode.air_date,
-                        code = episode.episode,
-                        characterCount = episode.characters.size,
-                        characterSnapshotsJson = json.encodeToString(characterDtos),
-                        detailsCached = true,
-                        updatedAt = System.currentTimeMillis()
-                    )
+                EpisodeEntity(
+                    id = episode.id,
+                    name = episode.name,
+                    airDate = episode.air_date,
+                    code = episode.episode,
+                    characterCount = episode.characters.size,
+                    characterSnapshotsJson = if (hasCompleteCharacters) json.encodeToString(characterDtos)
+                        else previous?.characterSnapshotsJson ?: "[]",
+                    detailsCached = hasCompleteCharacters || previous?.detailsCached == true,
+                    updatedAt = System.currentTimeMillis()
+                )
             )
             return episode.toDetails(characterDtos.map { it.toEpisodeCharacter() })
         } catch (cancellation: CancellationException) {
