@@ -46,40 +46,24 @@ class LocationsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _filters = MutableStateFlow(LocationFilters())
     val filters = _filters.asStateFlow()
-
     private val _searchText = MutableStateFlow("")
     val searchText = _searchText.asStateFlow()
-
     private val _typeText = MutableStateFlow("")
     val typeText = _typeText.asStateFlow()
-
     private val _dimensionText = MutableStateFlow("")
     val dimensionText = _dimensionText.asStateFlow()
-
     val locations = _filters.flatMapLatest(getLocations::invoke).cachedIn(viewModelScope)
     val savedLocationIds = observeSavedIds(SavedItemType.LOCATION)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     private var filterJob: Job? = null
-
     private val _detailsState = MutableStateFlow<LocationDetailsUiState>(LocationDetailsUiState.Loading)
     val detailsState = _detailsState.asStateFlow()
     private var currentLocationId: Int? = null
     private var detailsJob: Job? = null
 
-    fun updateSearch(query: String) {
-        _searchText.value = query
-        scheduleFilterUpdate()
-    }
-
-    fun updateType(query: String) {
-        _typeText.value = query
-        scheduleFilterUpdate()
-    }
-
-    fun updateDimension(query: String) {
-        _dimensionText.value = query
-        scheduleFilterUpdate()
-    }
+    fun updateSearch(query: String) { _searchText.value = query; scheduleFilterUpdate() }
+    fun updateType(query: String) { _typeText.value = query; scheduleFilterUpdate() }
+    fun updateDimension(query: String) { _dimensionText.value = query; scheduleFilterUpdate() }
 
     private fun scheduleFilterUpdate() {
         filterJob?.cancel()
@@ -95,41 +79,15 @@ class LocationsViewModel @Inject constructor(
 
     fun toggleSaved(location: Location) {
         viewModelScope.launch {
-            if (location.id in savedLocationIds.value) {
-                removeSavedItem(SavedItemType.LOCATION, location.id)
-            } else {
-                saveItem(
-                    SavedItem(
-                        id = location.id,
-                        type = SavedItemType.LOCATION,
-                        title = location.name,
-                        imageUrl = "",
-                        subtitle = location.type.ifBlank { "Unknown type" },
-                        description = location.dimension.ifBlank { "Unknown dimension" },
-                        savedAt = System.currentTimeMillis()
-                    )
-                )
-            }
+            if (location.id in savedLocationIds.value) removeSavedItem(SavedItemType.LOCATION, location.id)
+            else saveItem(SavedItem(location.id, SavedItemType.LOCATION, location.name, "", location.type.ifBlank { "Unknown type" }, location.dimension.ifBlank { "Unknown dimension" }, System.currentTimeMillis()))
         }
     }
 
     fun toggleSaved(location: LocationDetails) {
         viewModelScope.launch {
-            if (location.id in savedLocationIds.value) {
-                removeSavedItem(SavedItemType.LOCATION, location.id)
-            } else {
-                saveItem(
-                    SavedItem(
-                        id = location.id,
-                        type = SavedItemType.LOCATION,
-                        title = location.name,
-                        imageUrl = "",
-                        subtitle = location.type.ifBlank { "Unknown type" },
-                        description = location.dimension.ifBlank { "Unknown dimension" },
-                        savedAt = System.currentTimeMillis()
-                    )
-                )
-            }
+            if (location.id in savedLocationIds.value) removeSavedItem(SavedItemType.LOCATION, location.id)
+            else saveItem(SavedItem(location.id, SavedItemType.LOCATION, location.name, "", location.type.ifBlank { "Unknown type" }, location.dimension.ifBlank { "Unknown dimension" }, System.currentTimeMillis()))
         }
     }
 
@@ -145,30 +103,19 @@ class LocationsViewModel @Inject constructor(
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
                 val snapshot = observeSavedItem(SavedItemType.LOCATION, locationId).first()
                 if (snapshot != null) {
                     LocationDetailsUiState.Success(
-                        LocationDetails(
-                            id = snapshot.id,
-                            name = snapshot.title,
-                            type = snapshot.subtitle,
-                            dimension = snapshot.description,
-                            residents = emptyList()
-                        ),
+                        LocationDetails(snapshot.id, snapshot.title, snapshot.subtitle, snapshot.description, emptyList(), isOfflineSnapshot = true),
                         isOfflineSnapshot = true
                     )
                 } else {
-                    LocationDetailsUiState.Error(
-                        exception.message?.takeIf(String::isNotBlank)
-                            ?: "We couldn't load this location. Check your connection and try again."
-                    )
+                    LocationDetailsUiState.Error("This location couldn't be loaded. Check your connection and try again.")
                 }
             }
         }
     }
 
-    fun retryDetails() {
-        currentLocationId?.let(::loadDetails)
-    }
+    fun retryDetails() { currentLocationId?.let(::loadDetails) }
 }
