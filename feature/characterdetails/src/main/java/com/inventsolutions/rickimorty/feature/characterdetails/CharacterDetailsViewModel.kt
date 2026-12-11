@@ -54,17 +54,17 @@ class CharacterDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = CharacterDetailsUiState.Loading
             _uiState.value = try {
-                CharacterDetailsUiState.Success(getCharacterDetails(characterId))
+                val details = getCharacterDetails(characterId)
+                CharacterDetailsUiState.Success(details, isOfflineSnapshot = details.isOfflineSnapshot)
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
                 val snapshot = observeSavedItem(SavedItemType.CHARACTER, characterId).first()
                 if (snapshot != null) {
                     CharacterDetailsUiState.Success(snapshot.toCharacterDetails(), isOfflineSnapshot = true)
                 } else {
                     CharacterDetailsUiState.Error(
-                        exception.message?.takeIf(String::isNotBlank)
-                            ?: "We couldn't load this character. Check your connection and try again."
+                        "This character couldn't be loaded. Check your connection and try again."
                     )
                 }
             }
@@ -109,6 +109,7 @@ private fun SavedItem.toCharacterDetails(): CharacterDetails {
         imageUrl = imageUrl,
         originName = "Unavailable offline",
         locationName = description,
-        episodeAppearances = emptyList()
+        episodeAppearances = emptyList(),
+        isOfflineSnapshot = true
     )
 }
