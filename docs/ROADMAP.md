@@ -51,6 +51,8 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 
 ## Phase 5 — Locations and episodes
 
+**Locations implementation in progress on `feature/locations-explorer`, stacked on `feature/character-details`.** The current branch adds paged API-backed location discovery, debounced name/type/dimension filters, location details, resident character lookup and navigation into the existing character detail screen. Automated mapper and ViewModel tests have been added; local build/test and manual verification are still required.
+
 - [ ] Location list, detail and resident navigation.
 - [ ] Episode list, detail and character navigation.
 
