@@ -87,3 +87,16 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 3. Keep network and database implementations behind domain repository contracts.
 4. Add tests alongside business logic, not only at the end.
 5. Do not mark a roadmap item complete until its build/tests or manual verification pass.
+
+
+## Visual redesign — in progress on `feature/visual-redesign`
+
+- [x] Establish the multiverse visual direction and cosmic palette.
+- [x] Redesign the Home discovery experience with portal artwork and expedition cards.
+- [x] Redesign the Characters explorer and character cards while preserving search, filters and paging.
+- [x] User-confirmed local debug build, tests and manual review of Home and Characters.
+- [x] Apply the visual direction to the Locations, Episodes, Saved and Settings placeholder screens.
+- [ ] User-confirmed build, tests and manual review of Locations, Episodes, Saved and Settings.
+- [ ] Review and refine the app navigation shell and shared screen transitions.
+
+The visual redesign is intentionally separate from implementing the Locations and Episodes data features. Their screens remain presentation placeholders until their feature phases begin.
