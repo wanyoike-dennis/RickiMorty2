@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CharacterDao {
-    @Query("SELECT * FROM characters ORDER BY character_query_cache.pageNumber ASC, character_query_cache.pagePosition ASC")
+    @Query("SELECT * FROM characters ORDER BY id ASC")
     fun observeCharacters(): Flow<List<CharacterEntity>>
 
     @Query("SELECT * FROM characters WHERE id = :characterId LIMIT 1")
@@ -23,7 +23,7 @@ interface CharacterDao {
           AND (:status IS NULL OR characters.status = :status COLLATE NOCASE)
           AND (:species IS NULL OR characters.species = :species COLLATE NOCASE)
           AND (:gender IS NULL OR characters.gender = :gender COLLATE NOCASE)
-        ORDER BY pageNumber ASC, pagePosition ASC
+        ORDER BY character_query_cache.pageNumber ASC, character_query_cache.pagePosition ASC
     """)
     fun pagingSource(queryKey: String, name: String, status: String?, species: String?, gender: String?): PagingSource<Int, CharacterEntity>
 
