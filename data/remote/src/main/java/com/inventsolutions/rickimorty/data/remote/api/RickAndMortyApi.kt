@@ -22,4 +22,18 @@ interface RickAndMortyApi {
 
     @GET("episode/{ids}")
     suspend fun getEpisodes(@Path("ids") episodeIds: String): JsonElement
+
+    @GET("location")
+    suspend fun getLocations(
+        @Query("page") page: Int,
+        @Query("name") name: String? = null,
+        @Query("type") type: String? = null,
+        @Query("dimension") dimension: String? = null
+    ): LocationPageDto
+
+    @GET("location/{id}")
+    suspend fun getLocation(@Path("id") locationId: Int): LocationDto
+
+    @GET("character/{ids}")
+    suspend fun getCharactersByIds(@Path("ids") characterIds: String): JsonElement
 }
