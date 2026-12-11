@@ -57,7 +57,7 @@ fun FavouritesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("PERSONAL MULTIVERSE INDEX  /  004", style = MaterialTheme.typography.labelLarge, color = Color(0xFFFF9BCB), fontWeight = FontWeight.Bold)
-                    Text("KEEP YOUR\\nFAVORITE WEIRDOS.", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF6F2FF), fontWeight = FontWeight.Black)
+                    Text("KEEP YOUR\nFAVORITE WEIRDOS.", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF6F2FF), fontWeight = FontWeight.Black)
                     Text("Your saved characters and locations, stored on this device and ready to revisit offline.", style = MaterialTheme.typography.bodyLarge, color = Color(0xFFD0C9E5))
                     Text("${savedItems.size} SAVED RECORDS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF69E6C1))
                 }
