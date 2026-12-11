@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import retrofit2.HttpException
 import javax.inject.Inject
 
 class LocationRepositoryImpl @Inject constructor(
@@ -77,6 +78,16 @@ class LocationRepositoryImpl @Inject constructor(
                 )
             } catch (cancellation: CancellationException) {
                 throw cancellation
+            } catch (exception: HttpException) {
+                if (exception.response()?.raw()?.code == 404) {
+                    LoadResult.Page(
+                        data = emptyList(),
+                        prevKey = null,
+                        nextKey = null
+                    )
+                } else {
+                    LoadResult.Error(exception)
+                }
             } catch (exception: Exception) {
                 LoadResult.Error(exception)
             }
