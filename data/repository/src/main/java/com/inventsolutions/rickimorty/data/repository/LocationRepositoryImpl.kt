@@ -60,17 +60,20 @@ class LocationRepositoryImpl @Inject constructor(
             } catch (_: Exception) {
                 emptyList()
             }
+            val previous = database.locationDao().getById(location.id)
+            val hasCompleteResidents = residentDtos.size == residentIds.size
             database.locationDao().upsert(
-                    LocationEntity(
-                        id = location.id,
-                        name = location.name,
-                        type = location.type,
-                        dimension = location.dimension,
-                        residentCount = location.residents.size,
-                        residentSnapshotsJson = json.encodeToString(residentDtos),
-                        detailsCached = true,
-                        updatedAt = System.currentTimeMillis()
-                    )
+                LocationEntity(
+                    id = location.id,
+                    name = location.name,
+                    type = location.type,
+                    dimension = location.dimension,
+                    residentCount = location.residents.size,
+                    residentSnapshotsJson = if (hasCompleteResidents) json.encodeToString(residentDtos)
+                        else previous?.residentSnapshotsJson ?: "[]",
+                    detailsCached = hasCompleteResidents || previous?.detailsCached == true,
+                    updatedAt = System.currentTimeMillis()
+                )
             )
             return location.toDetails(residentDtos.map { it.toResidentCharacter() })
         } catch (cancellation: CancellationException) {
