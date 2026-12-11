@@ -140,7 +140,9 @@ class LocationsViewModel @Inject constructor(
         detailsJob = viewModelScope.launch {
             _detailsState.value = LocationDetailsUiState.Loading
             _detailsState.value = try {
-                LocationDetailsUiState.Success(getLocationDetails(locationId))
+                getLocationDetails(locationId).let { details ->
+                    LocationDetailsUiState.Success(details, isOfflineSnapshot = details.isOfflineSnapshot)
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (exception: Exception) {
