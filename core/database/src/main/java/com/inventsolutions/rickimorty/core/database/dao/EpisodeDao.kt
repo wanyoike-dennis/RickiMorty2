@@ -24,19 +24,9 @@ interface EpisodeDao {
     @Query("SELECT * FROM episodes WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Int>): List<EpisodeEntity>
 
-    @Query("""
-        SELECT MAX(episodes.updatedAt) FROM episodes
-        INNER JOIN episode_query_cache ON episode_query_cache.episodeId = episodes.id
-        WHERE episode_query_cache.queryKey = :queryKey
-    """)
-    suspend fun latestCachedAt(queryKey: String): Long?
-
     @Upsert
     suspend fun upsertAll(items: List<EpisodeEntity>)
 
     @Upsert
     suspend fun upsert(item: EpisodeEntity)
-
-    @Query("SELECT COUNT(*) FROM episode_query_cache WHERE queryKey = :queryKey")
-    suspend fun countCachedForQuery(queryKey: String): Int
 }
