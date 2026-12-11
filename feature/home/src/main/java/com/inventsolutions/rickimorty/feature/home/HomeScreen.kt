@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.inventsolutions.rickimorty.domain.model.DiscoveryType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,8 +45,12 @@ fun HomeScreen(
     onExploreCharacters: () -> Unit,
     onExploreLocations: () -> Unit,
     onExploreEpisodes: () -> Unit,
-    modifier: Modifier = Modifier
+    onDiscoveryClick: (DiscoveryType, Int) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val recentlyViewed by viewModel.recentlyViewed.collectAsState()
+    val randomDiscoveryState by viewModel.randomDiscoveryState.collectAsState()
     LazyColumn(
         modifier = modifier.background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
@@ -50,6 +58,16 @@ fun HomeScreen(
     ) {
         item {
             HeroPortal(onExploreCharacters = onExploreCharacters)
+        }
+
+        item {
+            HomeDiscoverySection(
+                recentlyViewed = recentlyViewed,
+                randomState = randomDiscoveryState,
+                onDiscoverRandom = viewModel::discoverRandom,
+                onRetryRandom = viewModel::discoverRandom,
+                onDiscoveryClick = onDiscoveryClick
+            )
         }
 
         item {

@@ -3,6 +3,8 @@ package com.inventsolutions.rickimorty.feature.characterdetails
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inventsolutions.rickimorty.domain.model.CharacterDetails
+import com.inventsolutions.rickimorty.domain.model.RecentlyViewed
+import com.inventsolutions.rickimorty.domain.model.RecentlyViewedType
 import com.inventsolutions.rickimorty.domain.model.SavedItem
 import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetCharacterDetailsUseCase
@@ -10,6 +12,7 @@ import com.inventsolutions.rickimorty.domain.usecase.ObserveIsSavedUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +39,8 @@ class CharacterDetailsViewModel @Inject constructor(
     observeIsSaved: ObserveIsSavedUseCase,
     private val observeSavedItem: ObserveSavedItemUseCase,
     private val saveItem: SaveItemUseCase,
-    private val removeSavedItem: RemoveSavedItemUseCase
+    private val removeSavedItem: RemoveSavedItemUseCase,
+    private val recordRecentlyViewed: RecordRecentlyViewedUseCase
 ) : ViewModel() {
     private var currentCharacterId: Int? = null
     private val characterId = MutableStateFlow<Int?>(null)
@@ -55,13 +59,15 @@ class CharacterDetailsViewModel @Inject constructor(
             _uiState.value = CharacterDetailsUiState.Loading
             _uiState.value = try {
                 val details = getCharacterDetails(characterId)
+                recordRecentlyViewedSafely(details.toRecentlyViewed())
                 CharacterDetailsUiState.Success(details, isOfflineSnapshot = details.isOfflineSnapshot)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
                 val snapshot = observeSavedItem(SavedItemType.CHARACTER, characterId).first()
                 if (snapshot != null) {
-                    CharacterDetailsUiState.Success(snapshot.toCharacterDetails(), isOfflineSnapshot = true)
+                    snapshot.toCharacterDetails().also { recordRecentlyViewedSafely(it.toRecentlyViewed()) }
+                    .let { CharacterDetailsUiState.Success(it, isOfflineSnapshot = true) }
                 } else {
                     CharacterDetailsUiState.Error(
                         "This character couldn't be loaded. Check your connection and try again."
@@ -92,10 +98,29 @@ class CharacterDetailsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun recordRecentlyViewedSafely(item: RecentlyViewed) {
+        try {
+            recordRecentlyViewed(item)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // History persistence must never prevent the detail page from opening.
+        }
+    }
+
     fun retry() {
         currentCharacterId?.let(::load)
     }
 }
+
+private fun CharacterDetails.toRecentlyViewed() = RecentlyViewed(
+    id = id,
+    type = RecentlyViewedType.CHARACTER,
+    title = name,
+    subtitle = "$status · $species",
+    imageUrl = imageUrl,
+    viewedAt = System.currentTimeMillis()
+)
 
 private fun SavedItem.toCharacterDetails(): CharacterDetails {
     val identity = subtitle.split("·", limit = 2).map(String::trim)
