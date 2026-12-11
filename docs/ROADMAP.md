@@ -39,7 +39,7 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [ ] Add Room-backed Paging 3 caches for location and episode lists, isolated by filter query.
 - [ ] Cache full location details and resident snapshots after opening a location online.
 - [ ] Cache full episode details and character appearance snapshots after opening an episode online.
-- [ ] Refresh stale location/episode list caches after 24 hours without discarding cached detail snapshots.
+- [ ] Refresh location/episode list caches when their explorer opens without discarding cached detail snapshots.
 - [ ] Isolate character cache membership by filter query and preserve previous query caches.
 - [ ] Add persistence, repository, ViewModel and offline fallback tests.
 - [ ] Verify Room migrations, build, tests and manual offline behaviour.
