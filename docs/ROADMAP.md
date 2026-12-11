@@ -44,7 +44,26 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [x] Add persistence, repository, ViewModel and offline fallback tests.
 - [x] Verify Room migrations, build, tests and manual offline behaviour.
 ## Phase 7 — Discovery enhancements
-- [ ] Random discovery, recently viewed and improved filters.
+**Status: implementation starting on feature/discovery-enhancements, based on feature/favourites-offline.**
+
+### Recently viewed
+- [ ] Add a Room-backed recently viewed history for characters, locations and episodes.
+- [ ] Record an item only after its detail request succeeds.
+- [ ] Deduplicate repeat visits and keep the most recent items first.
+- [ ] Display recent items on Home and navigate to their existing detail routes.
+- [ ] Preserve history across app restarts and make it available offline.
+
+### Random discovery
+- [ ] Add a domain discovery contract and use case for random characters, locations and episodes.
+- [ ] Select random results using API pagination metadata; do not hardcode record counts.
+- [ ] Add a Home-screen "Surprise me" experience with loading, error and retry states.
+- [ ] Navigate random results to the existing detail routes.
+
+### Explorer refinements
+- [ ] Review search/filter UX across all three explorers.
+- [ ] Improve filter discoverability and reset/active-filter feedback without regressing Paging 3 or offline query caches.
+- [ ] Add repository, ViewModel and persistence tests; verify Room migration 5 to 6.
+- [ ] Verify build, tests and manual navigation/offline behaviour.
 ## Phase 8 — Quality and accessibility
 - [ ] Unit/integration/UI tests, accessibility, performance and edge cases.
 ## Phase 9 — Release preparation
