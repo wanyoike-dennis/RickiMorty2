@@ -94,7 +94,7 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
                     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("DECODED TRANSMISSIONS", style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-                        Text("\${episodes.itemCount} loaded", style = MaterialTheme.typography.labelMedium,
+                        Text("${episodes.itemCount} episodes loaded", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
