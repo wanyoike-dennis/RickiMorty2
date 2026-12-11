@@ -25,19 +25,9 @@ interface LocationDao {
     @Query("SELECT * FROM locations WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Int>): List<LocationEntity>
 
-    @Query("""
-        SELECT MAX(locations.updatedAt) FROM locations
-        INNER JOIN location_query_cache ON location_query_cache.locationId = locations.id
-        WHERE location_query_cache.queryKey = :queryKey
-    """)
-    suspend fun latestCachedAt(queryKey: String): Long?
-
     @Upsert
     suspend fun upsertAll(items: List<LocationEntity>)
 
     @Upsert
     suspend fun upsert(item: LocationEntity)
-
-    @Query("SELECT COUNT(*) FROM location_query_cache WHERE queryKey = :queryKey")
-    suspend fun countCachedForQuery(queryKey: String): Int
 }
