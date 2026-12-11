@@ -21,7 +21,7 @@ class EpisodeRemoteMediator(
     private val database: RickiMortyDatabase,
     private val filters: EpisodeFilters
 ) : RemoteMediator<Int, EpisodeEntity>() {
-    private val queryKey = listOf(filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
+    private val queryKey = listOf("episode", filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
     private val episodes = database.episodeDao()
     private val queryCache = database.episodeQueryCacheDao()
     private val keys = database.cachedPageKeyDao()
