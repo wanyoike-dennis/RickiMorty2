@@ -13,11 +13,13 @@ object AppRoutes {
     const val CHARACTERS = "characters"
     const val CHARACTER_DETAILS = "character/{characterId}"
     const val LOCATIONS = "locations"
+    const val LOCATION_DETAILS = "location/{locationId}"
     const val EPISODES = "episodes"
     const val FAVOURITES = "favourites"
     const val SETTINGS = "settings"
 
     fun characterDetails(characterId: Int): String = "character/$characterId"
+    fun locationDetails(locationId: Int): String = "location/$locationId"
 }
 
 data class TopLevelDestination(val route: String, val label: String, val icon: ImageVector)
