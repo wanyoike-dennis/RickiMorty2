@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +47,7 @@ fun LocationDetailsScreen(
     viewModel: LocationsViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailsState.collectAsState()
+    val savedLocationIds by viewModel.savedLocationIds.collectAsState()
     LaunchedEffect(locationId) { viewModel.loadDetails(locationId) }
 
     when (val result = state) {
@@ -63,10 +68,25 @@ fun LocationDetailsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    SectionHeader(
-                        title = location.name,
-                        subtitle = "Location #${location.id} · ${location.residents.size} known residents"
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            SectionHeader(
+                                title = location.name,
+                                subtitle = "Location #${location.id} · ${location.residents.size} known residents"
+                            )
+                        }
+                        IconButton(onClick = { viewModel.toggleSaved(location) }) {
+                            Icon(
+                                imageVector = if (location.id in savedLocationIds) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = if (location.id in savedLocationIds) "Remove from saved" else "Save location",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
                 item {
                     PortalCard {
