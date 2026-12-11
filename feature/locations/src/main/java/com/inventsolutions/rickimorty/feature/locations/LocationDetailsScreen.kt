@@ -82,7 +82,7 @@ fun LocationDetailsScreen(
                         Column(Modifier.weight(1f)) {
                             SectionHeader(
                                 title = location.name,
-                                subtitle = "Location #${location.id} · ${location.residents.size} known residents"
+                                subtitle = if (result.isOfflineSnapshot) "Location #${location.id} · resident records not cached" else "Location #${location.id} · ${location.residents.size} known residents"
                             )
                         }
                         IconButton(onClick = { viewModel.toggleSaved(location) }) {
@@ -99,7 +99,7 @@ fun LocationDetailsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             DetailValue("Location type", location.type)
                             DetailValue("Dimension", location.dimension)
-                            DetailValue("Resident count", location.residents.size.toString())
+                            DetailValue("Resident count", if (result.isOfflineSnapshot) "Unavailable offline" else location.residents.size.toString())
                         }
                     }
                 }
