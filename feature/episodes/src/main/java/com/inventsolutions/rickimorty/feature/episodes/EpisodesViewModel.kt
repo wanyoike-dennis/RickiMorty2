@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import com.inventsolutions.rickimorty.domain.model.EpisodeDetails
 import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
+import com.inventsolutions.rickimorty.domain.model.RecentlyViewed
+import com.inventsolutions.rickimorty.domain.model.RecentlyViewedType
 import com.inventsolutions.rickimorty.domain.usecase.GetEpisodeDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.GetEpisodesUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,7 +31,8 @@ sealed interface EpisodeDetailsUiState {
 @HiltViewModel
 class EpisodesViewModel @Inject constructor(
     getEpisodes: GetEpisodesUseCase,
-    private val getEpisodeDetails: GetEpisodeDetailsUseCase
+    private val getEpisodeDetails: GetEpisodeDetailsUseCase,
+    private val recordRecentlyViewed: RecordRecentlyViewedUseCase
 ) : ViewModel() {
     private val _filters = MutableStateFlow(EpisodeFilters())
     val filters = _filters.asStateFlow()
@@ -59,7 +63,19 @@ class EpisodesViewModel @Inject constructor(
         detailsJob = viewModelScope.launch {
             _detailsState.value = EpisodeDetailsUiState.Loading
             _detailsState.value = try {
-                EpisodeDetailsUiState.Success(getEpisodeDetails(episodeId))
+                getEpisodeDetails(episodeId).let { episode ->
+                    recordRecentlyViewed(
+                        RecentlyViewed(
+                            id = episode.id,
+                            type = RecentlyViewedType.EPISODE,
+                            title = episode.name,
+                            subtitle = "${episode.code} · ${episode.airDate}",
+                            imageUrl = "",
+                            viewedAt = System.currentTimeMillis()
+                        )
+                    )
+                    EpisodeDetailsUiState.Success(episode)
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
