@@ -11,6 +11,9 @@ interface SavedItemDao {
     @Query("SELECT * FROM saved_items ORDER BY savedAt DESC")
     fun observeSavedItems(): Flow<List<SavedItemEntity>>
 
+    @Query("SELECT * FROM saved_items WHERE itemType = :itemType AND itemId = :itemId LIMIT 1")
+    fun observeSavedItem(itemType: String, itemId: Int): Flow<SavedItemEntity?>
+
     @Query("SELECT itemId FROM saved_items WHERE itemType = :itemType")
     fun observeSavedIds(itemType: String): Flow<List<Int>>
 
