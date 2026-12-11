@@ -37,7 +37,7 @@ class LocationsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        every { observeSavedIds(SavedItemType.LOCATION) } returns flowOf(emptySet())
+        every { observeSavedIds(SavedItemType.LOCATION) } returns flowOf(emptySet<Int>())
         every { observeSavedItem(any(), any()) } returns flowOf(null)
         viewModel = LocationsViewModel(
             getLocations,
