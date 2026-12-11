@@ -37,7 +37,7 @@ class LocationRepositoryImpl @Inject constructor(
             config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
             remoteMediator = LocationRemoteMediator(api, database, filters),
             pagingSourceFactory = {
-                val queryKey = listOf(filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
+                val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
                 database.locationDao().pagingSource(queryKey, filters.name.trim(), filters.type, filters.dimension)
             }
         ).flow.map { data -> data.map { it.toDomain() } }
