@@ -58,7 +58,7 @@ class LocationRemoteMediator(
                 val entities = response.results.map { dto ->
                     LocationEntity(dto.id, dto.name, dto.type, dto.dimension, dto.residents.size)
                 }
-                locations.upsert(entities)
+                locations.upsertAll(entities)
                 queryCache.upsert(entities.mapIndexed { index, item ->
                     LocationQueryEntity(queryKey, item.id, page, index)
                 })
