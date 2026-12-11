@@ -2,7 +2,6 @@ package com.inventsolutions.rickimorty.feature.locations
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -66,27 +65,22 @@ fun LocationsScreen(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(
+                OutlinedTextField(
+                    value = typeText,
+                    onValueChange = viewModel::updateType,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedTextField(
-                        value = typeText,
-                        onValueChange = viewModel::updateType,
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        label = { Text("Type") },
-                        placeholder = { Text("e.g. Planet") }
-                    )
-                    OutlinedTextField(
-                        value = dimensionText,
-                        onValueChange = viewModel::updateDimension,
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        label = { Text("Dimension") },
-                        placeholder = { Text("e.g. C-137") }
-                    )
-                }
+                    singleLine = true,
+                    label = { Text("Type") },
+                    placeholder = { Text("e.g. Planet") }
+                )
+                OutlinedTextField(
+                    value = dimensionText,
+                    onValueChange = viewModel::updateDimension,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Dimension") },
+                    placeholder = { Text("e.g. Dimension C-137") }
+                )
             }
         }
 
