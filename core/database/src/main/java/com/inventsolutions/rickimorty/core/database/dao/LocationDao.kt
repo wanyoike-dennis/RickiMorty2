@@ -23,7 +23,7 @@ interface LocationDao {
     suspend fun getById(id: Int): LocationEntity?
 
     @Upsert
-    suspend fun upsert(items: List<LocationEntity>)
+    suspend fun upsertAll(items: List<LocationEntity>)
 
     @Upsert
     suspend fun upsert(item: LocationEntity)
