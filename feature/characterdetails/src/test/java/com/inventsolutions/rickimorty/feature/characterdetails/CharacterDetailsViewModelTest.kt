@@ -1,11 +1,19 @@
 package com.inventsolutions.rickimorty.feature.characterdetails
 
 import com.inventsolutions.rickimorty.domain.model.CharacterDetails
+import com.inventsolutions.rickimorty.domain.model.SavedItem
+import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetCharacterDetailsUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveIsSavedUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -20,11 +28,20 @@ import org.junit.Test
 class CharacterDetailsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val getDetails = mockk<GetCharacterDetailsUseCase>()
+    private val observeIsSaved = mockk<ObserveIsSavedUseCase>(relaxed = true)
+    private val observeSavedItem = mockk<ObserveSavedItemUseCase>()
     private lateinit var viewModel: CharacterDetailsViewModel
 
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = CharacterDetailsViewModel(getDetails)
+        every { observeSavedItem(any(), any()) } returns flowOf(null)
+        viewModel = CharacterDetailsViewModel(
+            getDetails,
+            observeIsSaved,
+            observeSavedItem,
+            mockk<SaveItemUseCase>(relaxed = true),
+            mockk<RemoveSavedItemUseCase>(relaxed = true)
+        )
     }
 
     @After fun tearDown() { Dispatchers.resetMain() }
@@ -40,10 +57,32 @@ class CharacterDetailsViewModelTest {
         assertEquals(CharacterDetailsUiState.Success(character), viewModel.uiState.value)
     }
 
-    @Test fun `load exposes error when request fails`() = runTest(dispatcher) {
+    @Test fun `load exposes error when request fails and no snapshot exists`() = runTest(dispatcher) {
         coEvery { getDetails(2) } throws IllegalStateException("Network unavailable")
         viewModel.load(2)
         advanceUntilIdle()
         assertEquals("Network unavailable", (viewModel.uiState.value as CharacterDetailsUiState.Error).message)
+    }
+
+    @Test fun `load falls back to saved snapshot when offline`() = runTest(dispatcher) {
+        val snapshot = SavedItem(
+            id = 2,
+            type = SavedItemType.CHARACTER,
+            title = "Morty Smith",
+            imageUrl = "https://example.com/morty.png",
+            subtitle = "Alive · Human",
+            description = "Earth",
+            savedAt = 100L
+        )
+        coEvery { getDetails(2) } throws IllegalStateException("Network unavailable")
+        every { observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(snapshot)
+
+        viewModel.load(2)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as CharacterDetailsUiState.Success
+        assertEquals(true, state.isOfflineSnapshot)
+        assertEquals("Morty Smith", state.character.name)
+        assertEquals("Human", state.character.species)
     }
 }
