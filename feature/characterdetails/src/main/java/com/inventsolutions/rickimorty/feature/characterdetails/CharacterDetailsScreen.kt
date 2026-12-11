@@ -127,7 +127,7 @@ private fun CharacterDetailsContent(character: CharacterDetails, isSaved: Boolea
             }
             DetailSection("Recorded appearances", "03 / ARCHIVE  •  ${character.episodeAppearances.size}") {
                 if (character.episodeAppearances.isEmpty()) {
-                    Text("No episode records available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (isOfflineSnapshot) "Episode records are not stored in the offline snapshot." else "No episode records available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     character.episodeAppearances.forEach { EpisodeRow(it) }
                 }
