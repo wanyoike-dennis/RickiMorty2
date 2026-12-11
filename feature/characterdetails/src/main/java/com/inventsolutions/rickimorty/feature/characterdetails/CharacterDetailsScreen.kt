@@ -6,6 +6,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +24,7 @@ import com.inventsolutions.rickimorty.domain.model.EpisodeAppearance
 @Composable
 fun CharacterDetailsScreen(characterId: Int, viewModel: CharacterDetailsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val isSaved by viewModel.isSaved.collectAsState()
     LaunchedEffect(characterId) { viewModel.load(characterId) }
     when (val current = state) {
         CharacterDetailsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -36,12 +40,12 @@ fun CharacterDetailsScreen(characterId: Int, viewModel: CharacterDetailsViewMode
                 Button(onClick = viewModel::retry) { Text("Reconnect") }
             }
         }
-        is CharacterDetailsUiState.Success -> CharacterDetailsContent(current.character)
+        is CharacterDetailsUiState.Success -> CharacterDetailsContent(current.character, isSaved, viewModel::toggleSaved, current.isOfflineSnapshot)
     }
 }
 
 @Composable
-private fun CharacterDetailsContent(character: CharacterDetails) {
+private fun CharacterDetailsContent(character: CharacterDetails, isSaved: Boolean, onToggleSaved: () -> Unit, isOfflineSnapshot: Boolean) {
     val statusColor = when (character.status.lowercase()) {
         "alive" -> MaterialTheme.colorScheme.primary
         "dead" -> MaterialTheme.colorScheme.error
@@ -73,12 +77,23 @@ private fun CharacterDetailsContent(character: CharacterDetails) {
                     )
                 )
             )
+            IconButton(
+                onClick = onToggleSaved,
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+            ) {
+                Icon(
+                    imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = if (isSaved) "Remove from saved" else "Save character",
+                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+                )
+            }
             Column(
                 Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Text("MULTIVERSE PERSONNEL FILE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(character.name, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
+                if (isOfflineSnapshot) Text("OFFLINE CACHED COPY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = statusColor.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
                         Text(
@@ -112,7 +127,7 @@ private fun CharacterDetailsContent(character: CharacterDetails) {
             }
             DetailSection("Recorded appearances", "03 / ARCHIVE  •  ${character.episodeAppearances.size}") {
                 if (character.episodeAppearances.isEmpty()) {
-                    Text("No episode records available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (isOfflineSnapshot) "Episode records are not stored in the offline snapshot." else "No episode records available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     character.episodeAppearances.forEach { EpisodeRow(it) }
                 }

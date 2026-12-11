@@ -15,6 +15,7 @@ import com.inventsolutions.rickimorty.domain.model.CharacterDetails
 import com.inventsolutions.rickimorty.domain.model.CharacterFilters
 import com.inventsolutions.rickimorty.domain.model.EpisodeAppearance
 import com.inventsolutions.rickimorty.domain.repository.CharacterRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -40,6 +41,7 @@ class CharacterRepositoryImpl @Inject constructor(
             remoteMediator = CharacterRemoteMediator(api, database, filters),
             pagingSourceFactory = {
                 localDataSource.pagingSource(
+                    queryKey = filters.cacheKey(),
                     name = filters.name.trim(),
                     status = filters.status,
                     species = filters.species,
@@ -49,38 +51,64 @@ class CharacterRepositoryImpl @Inject constructor(
         ).flow.map { pagingData -> pagingData.map { it.toDomain() } }
 
     override suspend fun getCharacterDetails(characterId: Int): CharacterDetails {
-        val character = api.getCharacter(characterId)
-        val episodeIds = character.episode.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
-        val episodes = if (episodeIds.isEmpty()) {
-            emptyList()
-        } else {
-            val response = api.getEpisodes(episodeIds.joinToString(","))
-            val episodeJson = Json { ignoreUnknownKeys = true }
-            val episodeDtos = when (response) {
-                is JsonArray -> response.map { episodeJson.decodeFromJsonElement<EpisodeDto>(it) }
-                is JsonObject -> listOf(episodeJson.decodeFromJsonElement<EpisodeDto>(response))
-                else -> emptyList()
-            }
-            val episodesById = episodeDtos.associateBy { it.id }
-            episodeIds.mapNotNull { id ->
-                episodesById[id]?.let {
-                    EpisodeAppearance(it.id, it.name, it.episode, it.air_date)
+        try {
+            val character = api.getCharacter(characterId)
+            val episodeIds = character.episode.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
+            val episodes = if (episodeIds.isEmpty()) {
+                emptyList()
+            } else {
+                try {
+                    val response = api.getEpisodes(episodeIds.joinToString(","))
+                    val episodeJson = Json { ignoreUnknownKeys = true }
+                    val episodeDtos = when (response) {
+                        is JsonArray -> response.map { episodeJson.decodeFromJsonElement<EpisodeDto>(it) }
+                        is JsonObject -> listOf(episodeJson.decodeFromJsonElement<EpisodeDto>(response))
+                        else -> emptyList()
+                    }
+                    val episodesById = episodeDtos.associateBy { it.id }
+                    episodeIds.mapNotNull { id ->
+                        episodesById[id]?.let { EpisodeAppearance(it.id, it.name, it.episode, it.air_date) }
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    emptyList()
                 }
             }
-        }
 
-        return CharacterDetails(
-            id = character.id,
-            name = character.name,
-            status = character.status,
-            species = character.species,
-            type = character.type,
-            gender = character.gender,
-            imageUrl = character.image,
-            originName = character.origin.name,
-            locationName = character.location.name,
-            episodeAppearances = episodes
-        )
+            return CharacterDetails(
+                id = character.id,
+                name = character.name,
+                status = character.status,
+                species = character.species,
+                type = character.type,
+                gender = character.gender,
+                imageUrl = character.image,
+                originName = character.origin.name,
+                locationName = character.location.name,
+                episodeAppearances = episodes
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (exception: Exception) {
+            val cached = database.characterDao().getCharacter(characterId)
+            if (cached != null) {
+                return CharacterDetails(
+                    id = cached.id,
+                    name = cached.name,
+                    status = cached.status,
+                    species = cached.species,
+                    type = cached.type,
+                    gender = cached.gender,
+                    imageUrl = cached.imageUrl,
+                    originName = cached.originName,
+                    locationName = cached.locationName,
+                    episodeAppearances = emptyList(),
+                    isOfflineSnapshot = true
+                )
+            }
+            throw exception
+        }
     }
 
     private companion object {

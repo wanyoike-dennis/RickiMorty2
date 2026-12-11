@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +47,7 @@ fun LocationDetailsScreen(
     viewModel: LocationsViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailsState.collectAsState()
+    val savedLocationIds by viewModel.savedLocationIds.collectAsState()
     LaunchedEffect(locationId) { viewModel.loadDetails(locationId) }
 
     when (val result = state) {
@@ -62,18 +67,38 @@ fun LocationDetailsScreen(
                 contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                if (result.isOfflineSnapshot) {
+                    item {
+                        Text("OFFLINE CACHED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 item {
-                    SectionHeader(
-                        title = location.name,
-                        subtitle = "Location #${location.id} · ${location.residents.size} known residents"
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            SectionHeader(
+                                title = location.name,
+                                subtitle = if (result.isOfflineSnapshot) "Location #${location.id} · offline cached snapshot" else "Location #${location.id} · ${location.residents.size} known residents"
+                            )
+                        }
+                        IconButton(onClick = { viewModel.toggleSaved(location) }) {
+                            Icon(
+                                imageVector = if (location.id in savedLocationIds) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = if (location.id in savedLocationIds) "Remove from saved" else "Save location",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
                 item {
                     PortalCard {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             DetailValue("Location type", location.type)
                             DetailValue("Dimension", location.dimension)
-                            DetailValue("Resident count", location.residents.size.toString())
+                            DetailValue("Resident count", if (result.isOfflineSnapshot && location.residents.isEmpty()) "Unavailable in this snapshot" else location.residents.size.toString())
                         }
                     }
                 }
@@ -87,7 +112,7 @@ fun LocationDetailsScreen(
                     item {
                         EmptyState(
                             title = "No residents listed",
-                            message = "The API has no resident records for this location.",
+                            message = if (result.isOfflineSnapshot) "No resident records were available in the cached snapshot." else "The API has no resident records for this location.",
                             icon = Icons.Outlined.Public,
                             modifier = Modifier.padding(vertical = 28.dp)
                         )

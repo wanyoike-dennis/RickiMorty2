@@ -45,6 +45,12 @@ fun EpisodeDetailsScreen(episodeId: Int, onCharacterClick: (Int) -> Unit,
             val episode = result.episode
             LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (episode.isOfflineSnapshot) {
+                    item {
+                        Text("OFFLINE CACHED COPY", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 item { SectionHeader(episode.name, "\${episode.code} · Episode #\${episode.id}") }
                 item {
                     PortalCard {

@@ -9,21 +9,23 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CharacterDao {
-    @Query("SELECT * FROM characters ORDER BY pageNumber ASC, pagePosition ASC")
+    @Query("SELECT * FROM characters ORDER BY id ASC")
     fun observeCharacters(): Flow<List<CharacterEntity>>
 
     @Query("SELECT * FROM characters WHERE id = :characterId LIMIT 1")
     suspend fun getCharacter(characterId: Int): CharacterEntity?
 
     @Query("""
-        SELECT * FROM characters
-        WHERE name LIKE '%' || :name || '%' COLLATE NOCASE
-          AND (:status IS NULL OR status = :status COLLATE NOCASE)
-          AND (:species IS NULL OR species = :species COLLATE NOCASE)
-          AND (:gender IS NULL OR gender = :gender COLLATE NOCASE)
-        ORDER BY pageNumber ASC, pagePosition ASC
+        SELECT characters.* FROM characters
+        INNER JOIN character_query_cache ON character_query_cache.characterId = characters.id
+        WHERE character_query_cache.queryKey = :queryKey
+          AND characters.name LIKE '%' || :name || '%' COLLATE NOCASE
+          AND (:status IS NULL OR characters.status = :status COLLATE NOCASE)
+          AND (:species IS NULL OR characters.species = :species COLLATE NOCASE)
+          AND (:gender IS NULL OR characters.gender = :gender COLLATE NOCASE)
+        ORDER BY character_query_cache.pageNumber ASC, character_query_cache.pagePosition ASC
     """)
-    fun pagingSource(name: String, status: String?, species: String?, gender: String?): PagingSource<Int, CharacterEntity>
+    fun pagingSource(queryKey: String, name: String, status: String?, species: String?, gender: String?): PagingSource<Int, CharacterEntity>
 
     @Upsert
     suspend fun upsertCharacters(characters: List<CharacterEntity>)

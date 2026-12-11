@@ -1,11 +1,13 @@
 package com.inventsolutions.rickimorty.data.repository
+
+import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
+import androidx.paging.map
+import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
+import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
 import com.inventsolutions.rickimorty.data.mapper.toDetails
-import com.inventsolutions.rickimorty.data.mapper.toDomain
 import com.inventsolutions.rickimorty.data.mapper.toEpisodeCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
@@ -15,52 +17,90 @@ import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
 import com.inventsolutions.rickimorty.domain.repository.EpisodeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import retrofit2.HttpException
 import javax.inject.Inject
-class EpisodeRepositoryImpl @Inject constructor(private val api: RickAndMortyApi, private val json: Json) : EpisodeRepository {
-    override fun getEpisodes(filters: EpisodeFilters): Flow<PagingData<Episode>> = Pager(
-        config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
-        pagingSourceFactory = { EpisodePagingSource(api, filters) }
-    ).flow
-    override suspend fun getEpisodeDetails(episodeId: Int): EpisodeDetails {
-        val episode = api.getEpisode(episodeId)
-        val characterIds = episode.characters.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
-        val characters = if (characterIds.isEmpty()) emptyList() else {
-            val response = api.getCharactersByIds(characterIds.joinToString(","))
-            val dtos = when (response) {
-                is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
-                is JsonObject -> listOf(json.decodeFromJsonElement<CharacterDto>(response))
-                else -> emptyList()
+
+class EpisodeRepositoryImpl @Inject constructor(
+    private val api: RickAndMortyApi,
+    private val json: Json,
+    private val database: RickiMortyDatabase
+) : EpisodeRepository {
+
+    @OptIn(ExperimentalPagingApi::class)
+    override fun getEpisodes(filters: EpisodeFilters): Flow<PagingData<Episode>> =
+        Pager(
+            config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
+            remoteMediator = EpisodeRemoteMediator(api, database, filters),
+            pagingSourceFactory = {
+                val queryKey = listOf("episode", filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
+                database.episodeDao().pagingSource(queryKey, filters.name.trim(), filters.seasonCode)
             }
-            val byId = dtos.associateBy { it.id }
-            characterIds.mapNotNull { id -> byId[id]?.toEpisodeCharacter() }
-        }
-        return episode.toDetails(characters)
-    }
-    private class EpisodePagingSource(private val api: RickAndMortyApi, private val filters: EpisodeFilters) : PagingSource<Int, Episode>() {
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Episode> {
-            val page = params.key ?: 1
-            return try {
-                val response = api.getEpisodePage(page, filters.name.trim().takeIf(String::isNotBlank), filters.seasonCode)
-                LoadResult.Page(response.results.map { it.toDomain() },
-                    prevKey = if (page == 1) null else page - 1,
-                    nextKey = if (response.info.next == null) null else page + 1)
+        ).flow.map { data -> data.map { it.toDomain() } }
+
+    override suspend fun getEpisodeDetails(episodeId: Int): EpisodeDetails {
+        try {
+            val episode = api.getEpisode(episodeId)
+            val characterIds = episode.characters.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
+            val characterDtos = if (characterIds.isEmpty()) emptyList() else try {
+                val response = api.getCharactersByIds(characterIds.joinToString(","))
+                val dtos = when (response) {
+                    is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
+                    is JsonObject -> listOf(json.decodeFromJsonElement<CharacterDto>(response))
+                    else -> emptyList()
+                }
+                val byId = dtos.associateBy { it.id }
+                characterIds.mapNotNull(byId::get)
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (exception: HttpException) {
-                if (exception.response()?.raw()?.code == 404) LoadResult.Page(emptyList(), null, null)
-                else LoadResult.Error(exception)
-            } catch (exception: Exception) {
-                LoadResult.Error(exception)
+            } catch (_: Exception) {
+                emptyList()
             }
+            val previous = database.episodeDao().getById(episode.id)
+            val hasCompleteCharacters = characterDtos.size == characterIds.size
+            database.episodeDao().upsert(
+                EpisodeEntity(
+                    id = episode.id,
+                    name = episode.name,
+                    airDate = episode.air_date,
+                    code = episode.episode,
+                    characterCount = episode.characters.size,
+                    characterSnapshotsJson = if (hasCompleteCharacters) json.encodeToString(characterDtos)
+                        else previous?.characterSnapshotsJson ?: "[]",
+                    detailsCached = hasCompleteCharacters || previous?.detailsCached == true,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+            return episode.toDetails(characterDtos.map { it.toEpisodeCharacter() })
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (exception: Exception) {
+            val cached = database.episodeDao().getById(episodeId)
+            if (cached != null) {
+                val characters = runCatching {
+                    json.decodeFromString<List<CharacterDto>>(cached.characterSnapshotsJson)
+                }.getOrDefault(emptyList())
+                return EpisodeDetails(
+                    id = cached.id,
+                    name = cached.name,
+                    airDate = cached.airDate,
+                    code = cached.code,
+                    characters = characters.map { it.toEpisodeCharacter() },
+                    isOfflineSnapshot = true
+                )
+            }
+            throw exception
         }
-        override fun getRefreshKey(state: PagingState<Int, Episode>): Int? =
-            state.anchorPosition?.let { anchor ->
-                state.closestPageToPosition(anchor)?.let { page -> page.prevKey?.plus(1) ?: page.nextKey?.minus(1) }
-            }
+    }
+
+    private fun EpisodeEntity.toDomain() = Episode(id, name, airDate, code)
+
+    private companion object {
+        const val NETWORK_PAGE_SIZE = 20
     }
 }

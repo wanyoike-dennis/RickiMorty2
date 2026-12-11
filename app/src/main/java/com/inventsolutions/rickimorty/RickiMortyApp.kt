@@ -110,7 +110,12 @@ fun RickiMortyApp() {
                 EpisodeDetailsScreen(entry.arguments?.getInt("episodeId") ?: 0,
                     onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) })
             }
-            composable(AppRoutes.FAVOURITES) { FavouritesScreen() }
+            composable(AppRoutes.FAVOURITES) {
+                FavouritesScreen(
+                    onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) },
+                    onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) }
+                )
+            }
             composable(AppRoutes.SETTINGS) { SettingsScreen() }
         }
     }
