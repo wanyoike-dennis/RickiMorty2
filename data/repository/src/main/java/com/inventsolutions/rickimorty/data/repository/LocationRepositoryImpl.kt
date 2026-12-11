@@ -1,12 +1,16 @@
 package com.inventsolutions.rickimorty.data.repository
 
+import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
+import androidx.paging.map
+import androidx.room.withTransaction
+import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
+import com.inventsolutions.rickimorty.core.database.entity.LocationEntity
 import com.inventsolutions.rickimorty.data.mapper.toDetails
 import com.inventsolutions.rickimorty.data.mapper.toDomain
+import com.inventsolutions.rickimorty.data.mapper.toEntity
 import com.inventsolutions.rickimorty.data.mapper.toResidentCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
@@ -16,90 +20,86 @@ import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import com.inventsolutions.rickimorty.domain.repository.LocationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import retrofit2.HttpException
 import javax.inject.Inject
 
 class LocationRepositoryImpl @Inject constructor(
     private val api: RickAndMortyApi,
-    private val json: Json
+    private val json: Json,
+    private val database: RickiMortyDatabase
 ) : LocationRepository {
 
+    @OptIn(ExperimentalPagingApi::class)
     override fun getLocations(filters: LocationFilters): Flow<PagingData<Location>> =
         Pager(
-            config = PagingConfig(
-                pageSize = NETWORK_PAGE_SIZE,
-                initialLoadSize = NETWORK_PAGE_SIZE,
-                enablePlaceholders = false
-            ),
+            config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
+            remoteMediator = LocationRemoteMediator(api, database, filters),
             pagingSourceFactory = {
-                LocationPagingSource(api, filters)
+                val queryKey = listOf(filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
+                database.locationDao().pagingSource(queryKey, filters.name.trim(), filters.type, filters.dimension)
             }
-        ).flow
+        ).flow.map { data -> data.map(LocationEntity::toDomain) }
 
     override suspend fun getLocationDetails(locationId: Int): LocationDetails {
-        val location = api.getLocation(locationId)
-        val residentIds = location.residents.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
-        val residents = if (residentIds.isEmpty()) {
-            emptyList()
-        } else {
-            val response = api.getCharactersByIds(residentIds.joinToString(","))
-            val characters = when (response) {
-                is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
-                is JsonObject -> listOf(json.decodeFromJsonElement<CharacterDto>(response))
-                else -> emptyList()
-            }
-            val byId = characters.associateBy { it.id }
-            residentIds.mapNotNull { id -> byId[id]?.toResidentCharacter() }
-        }
-        return location.toDetails(residents)
-    }
-
-    private class LocationPagingSource(
-        private val api: RickAndMortyApi,
-        private val filters: LocationFilters
-    ) : PagingSource<Int, Location>() {
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Location> {
-            val page = params.key ?: 1
-            return try {
-                val response = api.getLocations(
-                    page = page,
-                    name = filters.name.trim().takeIf(String::isNotBlank),
-                    type = filters.type,
-                    dimension = filters.dimension
-                )
-                LoadResult.Page(
-                    data = response.results.map { it.toDomain() },
-                    prevKey = if (page == 1) null else page - 1,
-                    nextKey = if (response.info.next == null) null else page + 1
-                )
+        try {
+            val location = api.getLocation(locationId)
+            val residentIds = location.residents.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
+            val residentDtos = if (residentIds.isEmpty()) emptyList() else try {
+                val response = api.getCharactersByIds(residentIds.joinToString(","))
+                val dtos = when (response) {
+                    is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
+                    is JsonObject -> listOf(json.decodeFromJsonElement<CharacterDto>(response))
+                    else -> emptyList()
+                }
+                val byId = dtos.associateBy { it.id }
+                residentIds.mapNotNull(byId::get)
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (exception: HttpException) {
-                if (exception.response()?.raw()?.code == 404) {
-                    LoadResult.Page(
-                        data = emptyList(),
-                        prevKey = null,
-                        nextKey = null
+            } catch (_: Exception) {
+                emptyList()
+            }
+            database.withTransaction {
+                database.locationDao().upsert(
+                    LocationEntity(
+                        id = location.id,
+                        name = location.name,
+                        type = location.type,
+                        dimension = location.dimension,
+                        residentCount = location.residents.size,
+                        residentSnapshotsJson = json.encodeToString(residentDtos),
+                        detailsCached = true,
+                        updatedAt = System.currentTimeMillis()
                     )
-                } else {
-                    LoadResult.Error(exception)
-                }
-            } catch (exception: Exception) {
-                LoadResult.Error(exception)
+                )
             }
+            return location.toDetails(residentDtos.map { it.toResidentCharacter() })
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (exception: Exception) {
+            val cached = database.locationDao().getById(locationId)
+            if (cached?.detailsCached == true) {
+                val residents = runCatching {
+                    json.decodeFromString<List<CharacterDto>>(cached.residentSnapshotsJson)
+                }.getOrDefault(emptyList())
+                return LocationDetails(
+                    id = cached.id,
+                    name = cached.name,
+                    type = cached.type,
+                    dimension = cached.dimension,
+                    residents = residents.map { it.toResidentCharacter() },
+                    isOfflineSnapshot = true
+                )
+            }
+            throw exception
         }
-
-        override fun getRefreshKey(state: PagingState<Int, Location>): Int? =
-            state.anchorPosition?.let { anchor ->
-                state.closestPageToPosition(anchor)?.let { page ->
-                    page.prevKey?.plus(1) ?: page.nextKey?.minus(1)
-                }
-            }
     }
+
+    private fun LocationEntity.toDomain() = Location(id, name, type, dimension, residentCount)
 
     private companion object {
         const val NETWORK_PAGE_SIZE = 20
