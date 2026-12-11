@@ -98,7 +98,7 @@ fun LocationDetailsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             DetailValue("Location type", location.type)
                             DetailValue("Dimension", location.dimension)
-                            DetailValue("Resident count", if (result.isOfflineSnapshot) "Unavailable offline" else location.residents.size.toString())
+                            DetailValue("Resident count", if (result.isOfflineSnapshot && location.residents.isEmpty()) "Unavailable in this snapshot" else location.residents.size.toString())
                         }
                     }
                 }
