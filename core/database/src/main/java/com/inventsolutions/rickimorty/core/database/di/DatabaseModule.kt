@@ -69,8 +69,8 @@ private val MIGRATION_4_5 = object : Migration(4, 5) {
             CREATE TABLE IF NOT EXISTS locations (
                 id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL,
                 dimension TEXT NOT NULL, residentCount INTEGER NOT NULL,
-                residentSnapshotsJson TEXT NOT NULL DEFAULT '[]',
-                detailsCached INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL DEFAULT 0
+                residentSnapshotsJson TEXT NOT NULL,
+                detailsCached INTEGER NOT NULL, updatedAt INTEGER NOT NULL
             )
         """.trimIndent())
         db.execSQL("""
@@ -85,8 +85,8 @@ private val MIGRATION_4_5 = object : Migration(4, 5) {
             CREATE TABLE IF NOT EXISTS episodes (
                 id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, airDate TEXT NOT NULL,
                 code TEXT NOT NULL, characterCount INTEGER NOT NULL,
-                characterSnapshotsJson TEXT NOT NULL DEFAULT '[]',
-                detailsCached INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL DEFAULT 0
+                characterSnapshotsJson TEXT NOT NULL,
+                detailsCached INTEGER NOT NULL, updatedAt INTEGER NOT NULL
             )
         """.trimIndent())
         db.execSQL("""
