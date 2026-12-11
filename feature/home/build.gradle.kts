@@ -36,4 +36,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":domain:model"))
     implementation(project(":domain:usecase"))
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
