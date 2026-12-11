@@ -7,14 +7,17 @@ import com.inventsolutions.rickimorty.domain.model.SavedItem
 import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetCharacterDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveIsSavedUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,7 +25,7 @@ import javax.inject.Inject
 
 sealed interface CharacterDetailsUiState {
     data object Loading : CharacterDetailsUiState
-    data class Success(val character: CharacterDetails) : CharacterDetailsUiState
+    data class Success(val character: CharacterDetails, val isOfflineSnapshot: Boolean = false) : CharacterDetailsUiState
     data class Error(val message: String) : CharacterDetailsUiState
 }
 
@@ -31,6 +34,7 @@ sealed interface CharacterDetailsUiState {
 class CharacterDetailsViewModel @Inject constructor(
     private val getCharacterDetails: GetCharacterDetailsUseCase,
     observeIsSaved: ObserveIsSavedUseCase,
+    private val observeSavedItem: ObserveSavedItemUseCase,
     private val saveItem: SaveItemUseCase,
     private val removeSavedItem: RemoveSavedItemUseCase
 ) : ViewModel() {
@@ -51,11 +55,18 @@ class CharacterDetailsViewModel @Inject constructor(
             _uiState.value = CharacterDetailsUiState.Loading
             _uiState.value = try {
                 CharacterDetailsUiState.Success(getCharacterDetails(characterId))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (exception: Exception) {
-                CharacterDetailsUiState.Error(
-                    exception.message?.takeIf(String::isNotBlank)
-                        ?: "We couldn't load this character. Check your connection and try again."
-                )
+                val snapshot = observeSavedItem(SavedItemType.CHARACTER, characterId).first()
+                if (snapshot != null) {
+                    CharacterDetailsUiState.Success(snapshot.toCharacterDetails(), isOfflineSnapshot = true)
+                } else {
+                    CharacterDetailsUiState.Error(
+                        exception.message?.takeIf(String::isNotBlank)
+                            ?: "We couldn't load this character. Check your connection and try again."
+                    )
+                }
             }
         }
     }
@@ -84,4 +95,20 @@ class CharacterDetailsViewModel @Inject constructor(
     fun retry() {
         currentCharacterId?.let(::load)
     }
+}
+
+private fun SavedItem.toCharacterDetails(): CharacterDetails {
+    val identity = subtitle.split("·", limit = 2).map(String::trim)
+    return CharacterDetails(
+        id = id,
+        name = title,
+        status = identity.getOrElse(0) { "Unknown" },
+        species = identity.getOrElse(1) { "Unknown" },
+        type = "",
+        gender = "",
+        imageUrl = imageUrl,
+        originName = "Unavailable offline",
+        locationName = description,
+        episodeAppearances = emptyList()
+    )
 }
