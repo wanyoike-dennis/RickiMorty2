@@ -16,7 +16,7 @@ class SavedItemsRepositoryImpl @Inject constructor(
         savedItemDao.observeSavedItems().map { items -> items.map(SavedItemEntity::toDomain) }
 
     override fun observeSavedIds(type: SavedItemType): Flow<Set<Int>> =
-        savedItemDao.observeSavedIds(type.name).map(List<Int>::toSet)
+        savedItemDao.observeSavedIds(type.name).map { ids -> ids.toSet() }
 
     override fun observeIsSaved(type: SavedItemType, id: Int): Flow<Boolean> =
         savedItemDao.observeIsSaved(type.name, id)
