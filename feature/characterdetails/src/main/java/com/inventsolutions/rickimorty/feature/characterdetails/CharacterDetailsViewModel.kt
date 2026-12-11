@@ -59,14 +59,14 @@ class CharacterDetailsViewModel @Inject constructor(
             _uiState.value = CharacterDetailsUiState.Loading
             _uiState.value = try {
                 val details = getCharacterDetails(characterId)
-                recordRecentlyViewed(details.toRecentlyViewed())
+                recordRecentlyViewedSafely(details.toRecentlyViewed())
                 CharacterDetailsUiState.Success(details, isOfflineSnapshot = details.isOfflineSnapshot)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
                 val snapshot = observeSavedItem(SavedItemType.CHARACTER, characterId).first()
                 if (snapshot != null) {
-                    snapshot.toCharacterDetails().also { recordRecentlyViewed(it.toRecentlyViewed()) }
+                    snapshot.toCharacterDetails().also { recordRecentlyViewedSafely(it.toRecentlyViewed()) }
                     .let { CharacterDetailsUiState.Success(it, isOfflineSnapshot = true) }
                 } else {
                     CharacterDetailsUiState.Error(
@@ -95,6 +95,16 @@ class CharacterDetailsViewModel @Inject constructor(
                     )
                 )
             }
+        }
+    }
+
+    private suspend fun recordRecentlyViewedSafely(item: RecentlyViewed) {
+        try {
+            recordRecentlyViewed(item)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // History persistence must never prevent the detail page from opening.
         }
     }
 
