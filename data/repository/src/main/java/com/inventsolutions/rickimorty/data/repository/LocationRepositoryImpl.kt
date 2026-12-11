@@ -17,6 +17,7 @@ import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import com.inventsolutions.rickimorty.domain.repository.LocationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
