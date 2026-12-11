@@ -1,0 +1,31 @@
+package com.inventsolutions.rickimorty.domain.model
+
+data class Location(
+    val id: Int,
+    val name: String,
+    val type: String,
+    val dimension: String,
+    val residentCount: Int
+)
+
+data class LocationFilters(
+    val name: String = "",
+    val type: String? = null,
+    val dimension: String? = null
+)
+
+data class LocationDetails(
+    val id: Int,
+    val name: String,
+    val type: String,
+    val dimension: String,
+    val residents: List<ResidentCharacter>
+)
+
+data class ResidentCharacter(
+    val id: Int,
+    val name: String,
+    val status: String,
+    val species: String,
+    val imageUrl: String
+)
