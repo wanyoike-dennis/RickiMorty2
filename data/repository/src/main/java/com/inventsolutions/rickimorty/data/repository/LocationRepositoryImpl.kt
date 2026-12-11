@@ -8,7 +8,6 @@ import androidx.paging.map
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.LocationEntity
 import com.inventsolutions.rickimorty.data.mapper.toDetails
-import com.inventsolutions.rickimorty.data.mapper.toDomain
 import com.inventsolutions.rickimorty.data.mapper.toResidentCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
@@ -41,7 +40,7 @@ class LocationRepositoryImpl @Inject constructor(
                 val queryKey = listOf(filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
                 database.locationDao().pagingSource(queryKey, filters.name.trim(), filters.type, filters.dimension)
             }
-        ).flow.map { data -> data.map(LocationEntity::toDomain) }
+        ).flow.map { data -> data.map { it.toDomain() } }
 
     override suspend fun getLocationDetails(locationId: Int): LocationDetails {
         try {
@@ -72,6 +71,7 @@ class LocationRepositoryImpl @Inject constructor(
                         detailsCached = true,
                         updatedAt = System.currentTimeMillis()
                     )
+            )
             return location.toDetails(residentDtos.map { it.toResidentCharacter() })
         } catch (cancellation: CancellationException) {
             throw cancellation
