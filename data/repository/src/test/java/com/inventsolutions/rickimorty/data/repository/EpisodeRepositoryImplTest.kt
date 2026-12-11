@@ -1,10 +1,13 @@
 package com.inventsolutions.rickimorty.data.repository
 
+import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
+import com.inventsolutions.rickimorty.core.database.dao.EpisodeDao
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.EpisodeDto
 import com.inventsolutions.rickimorty.data.remote.dto.NamedResourceDto
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
@@ -16,7 +19,11 @@ import org.junit.Test
 class EpisodeRepositoryImplTest {
     private val api = mockk<RickAndMortyApi>()
     private val json = Json { ignoreUnknownKeys = true }
-    private val repository = EpisodeRepositoryImpl(api, json)
+    private val database = mockk<RickiMortyDatabase>()
+    private val episodeDao = mockk<EpisodeDao>(relaxed = true)
+    private val repository = EpisodeRepositoryImpl(api, json, database)
+
+    init { every { database.episodeDao() } returns episodeDao }
 
     @Test
     fun episodeDetailsLoadsCharactersFromBatchResponse() = runTest {
