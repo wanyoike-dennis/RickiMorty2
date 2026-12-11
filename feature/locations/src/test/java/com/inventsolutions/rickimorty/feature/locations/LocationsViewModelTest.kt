@@ -1,12 +1,20 @@
 package com.inventsolutions.rickimorty.feature.locations
 
 import com.inventsolutions.rickimorty.domain.model.LocationDetails
+import com.inventsolutions.rickimorty.domain.model.SavedItem
+import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationsUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedIdsUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -22,12 +30,23 @@ class LocationsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val getLocations = mockk<GetLocationsUseCase>(relaxed = true)
     private val getLocationDetails = mockk<GetLocationDetailsUseCase>()
+    private val observeSavedIds = mockk<ObserveSavedIdsUseCase>()
+    private val observeSavedItem = mockk<ObserveSavedItemUseCase>()
     private lateinit var viewModel: LocationsViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = LocationsViewModel(getLocations, getLocationDetails)
+        every { observeSavedIds(SavedItemType.LOCATION) } returns flowOf(emptySet())
+        every { observeSavedItem(any(), any()) } returns flowOf(null)
+        viewModel = LocationsViewModel(
+            getLocations,
+            getLocationDetails,
+            observeSavedItem,
+            observeSavedIds,
+            mockk<SaveItemUseCase>(relaxed = true),
+            mockk<RemoveSavedItemUseCase>(relaxed = true)
+        )
     }
 
     @After
@@ -53,7 +72,7 @@ class LocationsViewModelTest {
     }
 
     @Test
-    fun `loadDetails exposes a readable error when request fails`() = runTest(dispatcher) {
+    fun `loadDetails exposes a readable error when no snapshot exists`() = runTest(dispatcher) {
         coEvery { getLocationDetails(4) } throws IllegalStateException("Network unavailable")
 
         viewModel.loadDetails(4)
@@ -63,5 +82,27 @@ class LocationsViewModelTest {
             "Network unavailable",
             (viewModel.detailsState.value as LocationDetailsUiState.Error).message
         )
+    }
+
+    @Test
+    fun `loadDetails falls back to saved location snapshot when offline`() = runTest(dispatcher) {
+        val snapshot = SavedItem(
+            id = 5,
+            type = SavedItemType.LOCATION,
+            title = "Citadel of Ricks",
+            imageUrl = "",
+            subtitle = "Space station",
+            description = "Unknown dimension",
+            savedAt = 100L
+        )
+        coEvery { getLocationDetails(5) } throws IllegalStateException("Network unavailable")
+        every { observeSavedItem(SavedItemType.LOCATION, 5) } returns flowOf(snapshot)
+
+        viewModel.loadDetails(5)
+        advanceUntilIdle()
+
+        val state = viewModel.detailsState.value as LocationDetailsUiState.Success
+        assertEquals(true, state.isOfflineSnapshot)
+        assertEquals("Citadel of Ricks", state.location.name)
     }
 }
