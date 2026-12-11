@@ -14,6 +14,7 @@ import com.inventsolutions.rickimorty.domain.model.Location
 import com.inventsolutions.rickimorty.domain.model.LocationDetails
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import com.inventsolutions.rickimorty.domain.repository.LocationRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -74,6 +75,8 @@ class LocationRepositoryImpl @Inject constructor(
                     prevKey = if (page == 1) null else page - 1,
                     nextKey = if (response.info.next == null) null else page + 1
                 )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (exception: Exception) {
                 LoadResult.Error(exception)
             }
