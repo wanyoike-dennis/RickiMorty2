@@ -47,7 +47,7 @@ fun LocationCard(
                 IconButton(onClick = onFavoriteClick) {
                     Icon(
                         imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (isSaved) "Remove from saved" else "Save location",
+                        contentDescription = if (isSaved) "Remove ${location.name} from saved" else "Save ${location.name}",
                         tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

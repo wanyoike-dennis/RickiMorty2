@@ -67,7 +67,8 @@ fun FavouritesScreen(
             PortalSearchField(
                 value = searchText,
                 onValueChange = viewModel::updateSearch,
-                placeholder = "Search your saved universe"
+                placeholder = "Search your saved universe",
+                label = "Search saved items"
             )
         }
         item {

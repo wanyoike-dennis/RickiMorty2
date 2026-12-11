@@ -48,6 +48,12 @@ class EpisodesViewModel @Inject constructor(
     fun updateSearch(query: String) { _searchText.value = query; scheduleFilterUpdate() }
     fun updateSeason(seasonCode: String?) { _filters.value = _filters.value.copy(seasonCode = seasonCode) }
 
+    fun clearFilters() {
+        filterJob?.cancel()
+        _searchText.value = ""
+        _filters.value = EpisodeFilters()
+    }
+
     private fun scheduleFilterUpdate() {
         filterJob?.cancel()
         filterJob = viewModelScope.launch {

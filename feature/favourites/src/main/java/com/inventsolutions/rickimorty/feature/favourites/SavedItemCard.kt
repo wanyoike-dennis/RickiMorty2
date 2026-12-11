@@ -73,7 +73,7 @@ fun SavedItemCard(
                 Text(item.description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = onRemove) {
-                Icon(Icons.Outlined.Favorite, contentDescription = "Remove from saved", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Favorite, contentDescription = "Remove ${item.title} from saved", tint = MaterialTheme.colorScheme.primary)
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,11 @@ fun LocationsScreen(
     val dimensionText by viewModel.dimensionText.collectAsState()
     val locations = viewModel.locations.collectAsLazyPagingItems()
     val savedLocationIds by viewModel.savedLocationIds.collectAsState()
+    val activeFilterCount = listOf(
+        searchText.isNotBlank(),
+        typeText.isNotBlank(),
+        dimensionText.isNotBlank()
+    ).count { it }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -113,12 +119,23 @@ fun LocationsScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        "REFINE YOUR COORDINATES",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "REFINE YOUR COORDINATES",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (activeFilterCount > 0) {
+                            androidx.compose.material3.TextButton(onClick = viewModel::clearFilters) {
+                                Text("Clear all ($activeFilterCount)")
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = typeText,
                         onValueChange = viewModel::updateType,

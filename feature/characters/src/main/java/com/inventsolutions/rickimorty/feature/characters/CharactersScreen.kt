@@ -47,6 +47,12 @@ fun CharactersScreen(
     val searchText by viewModel.searchText.collectAsState()
     val characters = viewModel.characters.collectAsLazyPagingItems()
     val savedCharacterIds by viewModel.savedCharacterIds.collectAsState()
+    val activeFilterCount = listOf(
+        searchText.isNotBlank(),
+        filters.status != null,
+        filters.species != null,
+        filters.gender != null
+    ).count { it }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 158.dp),
@@ -73,7 +79,9 @@ fun CharactersScreen(
                 filters = filters,
                 onStatusSelected = { viewModel.updateStatus(it) },
                 onSpeciesSelected = { viewModel.updateSpecies(it) },
-                onGenderSelected = { viewModel.updateGender(it) }
+                onGenderSelected = { viewModel.updateGender(it) },
+                activeFilterCount = activeFilterCount,
+                onClear = viewModel::clearFilters
             )
         }
 
@@ -192,7 +200,9 @@ private fun FilterPanel(
     filters: CharacterFilters,
     onStatusSelected: (String?) -> Unit,
     onSpeciesSelected: (String?) -> Unit,
-    onGenderSelected: (String?) -> Unit
+    onGenderSelected: (String?) -> Unit,
+    activeFilterCount: Int,
+    onClear: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -209,7 +219,8 @@ private fun FilterPanel(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
                 Text(
                     "NARROW YOUR SEARCH",
@@ -217,11 +228,17 @@ private fun FilterPanel(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    "FILTERS",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
+                if (activeFilterCount > 0) {
+                    androidx.compose.material3.TextButton(onClick = onClear) {
+                        Text("Clear all ($activeFilterCount)")
+                    }
+                } else {
+                    Text(
+                        "FILTERS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
             }
             FilterRow("STATUS", listOf("All", "Alive", "Dead", "Unknown"), filters.status ?: "All") {
                 onStatusSelected(it.takeUnless { value -> value == "All" })

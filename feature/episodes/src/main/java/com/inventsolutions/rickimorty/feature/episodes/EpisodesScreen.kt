@@ -43,6 +43,8 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
     val filters by viewModel.filters.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val episodes = viewModel.episodes.collectAsLazyPagingItems()
+    val activeFilterCount = (if (searchText.isNotBlank()) 1 else 0) +
+        (if (filters.seasonCode != null) 1 else 0)
     LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 158.dp),
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
@@ -66,8 +68,19 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("SEASON INDEX", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text("SEASON INDEX", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                    if (activeFilterCount > 0) {
+                        androidx.compose.material3.TextButton(onClick = viewModel::clearFilters) {
+                            Text("Clear all ($activeFilterCount)")
+                        }
+                    }
+                }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     seasons.forEach { (code, label) ->
                         val selected = filters.seasonCode == code

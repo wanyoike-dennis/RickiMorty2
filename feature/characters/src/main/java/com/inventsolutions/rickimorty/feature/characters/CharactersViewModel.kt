@@ -63,6 +63,12 @@ class CharactersViewModel @Inject constructor(
         _filters.value = _filters.value.copy(gender = gender)
     }
 
+    fun clearFilters() {
+        searchJob?.cancel()
+        _searchText.value = ""
+        _filters.value = CharacterFilters()
+    }
+
     fun toggleSaved(character: Character) {
         viewModelScope.launch {
             if (character.id in savedCharacterIds.value) {

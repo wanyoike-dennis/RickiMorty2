@@ -69,6 +69,14 @@ class LocationsViewModel @Inject constructor(
     fun updateType(query: String) { _typeText.value = query; scheduleFilterUpdate() }
     fun updateDimension(query: String) { _dimensionText.value = query; scheduleFilterUpdate() }
 
+    fun clearFilters() {
+        filterJob?.cancel()
+        _searchText.value = ""
+        _typeText.value = ""
+        _dimensionText.value = ""
+        _filters.value = LocationFilters()
+    }
+
     private fun scheduleFilterUpdate() {
         filterJob?.cancel()
         filterJob = viewModelScope.launch {

@@ -88,7 +88,7 @@ fun CharacterCard(
                 ) {
                     Icon(
                         imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (isSaved) "Remove from saved" else "Save character",
+                        contentDescription = if (isSaved) "Remove ${character.name} from saved" else "Save ${character.name}",
                         tint = if (isSaved) Color(0xFFFF9BCB) else Color.White
                     )
                 }
