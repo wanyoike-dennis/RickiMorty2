@@ -22,7 +22,7 @@ interface EpisodeDao {
     suspend fun getById(id: Int): EpisodeEntity?
 
     @Upsert
-    suspend fun upsert(items: List<EpisodeEntity>)
+    suspend fun upsertAll(items: List<EpisodeEntity>)
 
     @Upsert
     suspend fun upsert(item: EpisodeEntity)
