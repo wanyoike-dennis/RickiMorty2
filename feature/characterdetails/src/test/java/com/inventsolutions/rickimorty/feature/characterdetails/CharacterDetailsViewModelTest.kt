@@ -57,11 +57,14 @@ class CharacterDetailsViewModelTest {
         assertEquals(CharacterDetailsUiState.Success(character), viewModel.uiState.value)
     }
 
-    @Test fun `load exposes error when request fails and no snapshot exists`() = runTest(dispatcher) {
-        coEvery { getDetails(2) } throws IllegalStateException("Network unavailable")
+    @Test fun `load exposes friendly error when request fails and no snapshot exists`() = runTest(dispatcher) {
+        coEvery { getDetails(2) } throws IllegalStateException("Unable to resolve host")
         viewModel.load(2)
         advanceUntilIdle()
-        assertEquals("Network unavailable", (viewModel.uiState.value as CharacterDetailsUiState.Error).message)
+        assertEquals(
+            "This character couldn't be loaded. Check your connection and try again.",
+            (viewModel.uiState.value as CharacterDetailsUiState.Error).message
+        )
     }
 
     @Test fun `load falls back to saved snapshot when offline`() = runTest(dispatcher) {
