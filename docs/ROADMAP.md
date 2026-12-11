@@ -31,7 +31,14 @@ This roadmap is the project source of truth. Update checkboxes only after implem
 - [x] Episode details and character appearances.
 - [x] Character navigation, automated tests and manual verification.
 ## Phase 6 — Favourites and offline support
-- [ ] Favourite management, cache policies, sync and offline states.
+**Status: implementation in progress on feature/favourites-offline.**
+- [ ] Persist character and location favourites independently of paged API caches.
+- [ ] Add saved-item controls to explorer cards and detail screens.
+- [ ] Implement searchable saved collection with navigation and removal.
+- [ ] Support offline detail snapshots for saved characters and locations.
+- [ ] Isolate character cache membership by filter query and preserve previous query caches.
+- [ ] Add persistence, repository, ViewModel and offline fallback tests.
+- [ ] Verify Room migrations, build, tests and manual offline behaviour.
 ## Phase 7 — Discovery enhancements
 - [ ] Random discovery, recently viewed and improved filters.
 ## Phase 8 — Quality and accessibility
