@@ -14,6 +14,7 @@ import com.inventsolutions.rickimorty.core.database.dao.EpisodeQueryCacheDao
 import com.inventsolutions.rickimorty.core.database.dao.LocationDao
 import com.inventsolutions.rickimorty.core.database.dao.LocationQueryCacheDao
 import com.inventsolutions.rickimorty.core.database.dao.SavedItemDao
+import com.inventsolutions.rickimorty.core.database.dao.RecentlyViewedDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -107,6 +108,23 @@ private val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+private val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS recently_viewed (
+                itemType TEXT NOT NULL,
+                itemId INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                subtitle TEXT NOT NULL,
+                imageUrl TEXT NOT NULL,
+                viewedAt INTEGER NOT NULL,
+                PRIMARY KEY(itemType, itemId)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_recently_viewed_viewedAt ON recently_viewed(viewedAt)")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -114,7 +132,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): RickiMortyDatabase =
         Room.databaseBuilder(context, RickiMortyDatabase::class.java, "rickimorty.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
 
     @Provides fun provideCharacterDao(database: RickiMortyDatabase): CharacterDao = database.characterDao()
@@ -126,4 +144,5 @@ object DatabaseModule {
     @Provides fun provideEpisodeDao(database: RickiMortyDatabase): EpisodeDao = database.episodeDao()
     @Provides fun provideEpisodeQueryCacheDao(database: RickiMortyDatabase): EpisodeQueryCacheDao = database.episodeQueryCacheDao()
     @Provides fun provideCachedPageKeyDao(database: RickiMortyDatabase): CachedPageKeyDao = database.cachedPageKeyDao()
+    @Provides fun provideRecentlyViewedDao(database: RickiMortyDatabase): RecentlyViewedDao = database.recentlyViewedDao()
 }
