@@ -8,6 +8,7 @@ import com.inventsolutions.rickimorty.domain.usecase.ObserveIsSavedUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -40,7 +41,8 @@ class CharacterDetailsViewModelTest {
             observeIsSaved,
             observeSavedItem,
             mockk<SaveItemUseCase>(relaxed = true),
-            mockk<RemoveSavedItemUseCase>(relaxed = true)
+            mockk<RemoveSavedItemUseCase>(relaxed = true),
+            mockk<RecordRecentlyViewedUseCase>(relaxed = true)
         )
     }
 
