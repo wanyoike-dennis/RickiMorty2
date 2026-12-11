@@ -43,6 +43,7 @@ fun LocationsScreen(
     val typeText by viewModel.typeText.collectAsState()
     val dimensionText by viewModel.dimensionText.collectAsState()
     val locations = viewModel.locations.collectAsLazyPagingItems()
+    val savedLocationIds by viewModel.savedLocationIds.collectAsState()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -173,7 +174,12 @@ fun LocationsScreen(
                 }
                 items(count = locations.itemCount, key = { index -> locations[index]?.id ?: index }) { index ->
                     locations[index]?.let { location ->
-                        LocationCard(location, onClick = { onLocationClick(location.id) })
+                        LocationCard(
+                            location = location,
+                            onClick = { onLocationClick(location.id) },
+                            isSaved = location.id in savedLocationIds,
+                            onFavoriteClick = { viewModel.toggleSaved(location) }
+                        )
                     }
                 }
                 if (locations.loadState.append is LoadState.Loading) {
