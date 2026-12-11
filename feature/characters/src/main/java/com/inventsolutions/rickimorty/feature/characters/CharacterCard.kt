@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,7 +37,9 @@ import com.inventsolutions.rickimorty.domain.model.Character
 fun CharacterCard(
     character: Character,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    isSaved: Boolean = false,
+    onFavoriteClick: () -> Unit = {}
 ) {
     val statusColor = when (character.status.lowercase()) {
         "alive" -> Color(0xFFB7F36B)
@@ -75,6 +82,16 @@ fun CharacterCard(
                             )
                         )
                 )
+                IconButton(
+                    onClick = onFavoriteClick,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(3.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = if (isSaved) "Remove from saved" else "Save character",
+                        tint = if (isSaved) Color(0xFFFF9BCB) else Color.White
+                    )
+                }
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
