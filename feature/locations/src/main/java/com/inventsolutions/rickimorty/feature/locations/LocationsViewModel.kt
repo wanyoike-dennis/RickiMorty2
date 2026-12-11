@@ -6,6 +6,8 @@ import androidx.paging.cachedIn
 import com.inventsolutions.rickimorty.domain.model.Location
 import com.inventsolutions.rickimorty.domain.model.LocationDetails
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
+import com.inventsolutions.rickimorty.domain.model.RecentlyViewed
+import com.inventsolutions.rickimorty.domain.model.RecentlyViewedType
 import com.inventsolutions.rickimorty.domain.model.SavedItem
 import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationDetailsUseCase
@@ -14,6 +16,7 @@ import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedIdsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +45,8 @@ class LocationsViewModel @Inject constructor(
     private val observeSavedItem: ObserveSavedItemUseCase,
     observeSavedIds: ObserveSavedIdsUseCase,
     private val saveItem: SaveItemUseCase,
-    private val removeSavedItem: RemoveSavedItemUseCase
+    private val removeSavedItem: RemoveSavedItemUseCase,
+    private val recordRecentlyViewed: RecordRecentlyViewedUseCase
 ) : ViewModel() {
     private val _filters = MutableStateFlow(LocationFilters())
     val filters = _filters.asStateFlow()
@@ -99,6 +103,7 @@ class LocationsViewModel @Inject constructor(
             _detailsState.value = LocationDetailsUiState.Loading
             _detailsState.value = try {
                 getLocationDetails(locationId).let { details ->
+                    recordRecentlyViewed(details.toRecentlyViewed())
                     LocationDetailsUiState.Success(details, isOfflineSnapshot = details.isOfflineSnapshot)
                 }
             } catch (cancellation: CancellationException) {
@@ -106,16 +111,24 @@ class LocationsViewModel @Inject constructor(
             } catch (_: Exception) {
                 val snapshot = observeSavedItem(SavedItemType.LOCATION, locationId).first()
                 if (snapshot != null) {
-                    LocationDetailsUiState.Success(
-                        LocationDetails(snapshot.id, snapshot.title, snapshot.subtitle, snapshot.description, emptyList(), isOfflineSnapshot = true),
-                        isOfflineSnapshot = true
-                    )
+                    LocationDetails(snapshot.id, snapshot.title, snapshot.subtitle, snapshot.description, emptyList(), isOfflineSnapshot = true)
+                        .also { recordRecentlyViewed(it.toRecentlyViewed()) }
+                        .let { LocationDetailsUiState.Success(it, isOfflineSnapshot = true) }
                 } else {
                     LocationDetailsUiState.Error("This location couldn't be loaded. Check your connection and try again.")
                 }
             }
         }
     }
+
+    private fun LocationDetails.toRecentlyViewed() = RecentlyViewed(
+        id = id,
+        type = RecentlyViewedType.LOCATION,
+        title = name,
+        subtitle = "$type · $dimension",
+        imageUrl = "",
+        viewedAt = System.currentTimeMillis()
+    )
 
     fun retryDetails() { currentLocationId?.let(::loadDetails) }
 }
