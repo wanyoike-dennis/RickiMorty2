@@ -64,7 +64,7 @@ class EpisodesViewModel @Inject constructor(
             _detailsState.value = EpisodeDetailsUiState.Loading
             _detailsState.value = try {
                 getEpisodeDetails(episodeId).let { episode ->
-                    recordRecentlyViewed(
+                    recordRecentlyViewedSafely(
                         RecentlyViewed(
                             id = episode.id,
                             type = RecentlyViewedType.EPISODE,
@@ -81,6 +81,16 @@ class EpisodesViewModel @Inject constructor(
             } catch (_: Exception) {
                 EpisodeDetailsUiState.Error("This episode couldn't be loaded. Check your connection and try again.")
             }
+        }
+    }
+
+    private suspend fun recordRecentlyViewedSafely(item: RecentlyViewed) {
+        try {
+            recordRecentlyViewed(item)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // History persistence must never prevent the detail page from opening.
         }
     }
 
