@@ -1,0 +1,55 @@
+package com.inventsolutions.rickimorty.data.repository
+
+import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
+import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
+import com.inventsolutions.rickimorty.data.remote.dto.EpisodeDto
+import com.inventsolutions.rickimorty.data.remote.dto.NamedResourceDto
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class EpisodeRepositoryImplTest {
+    private val api = mockk<RickAndMortyApi>()
+    private val json = Json { ignoreUnknownKeys = true }
+    private val repository = EpisodeRepositoryImpl(api, json)
+
+    @Test
+    fun episodeDetailsLoadsCharactersFromBatchResponse() = runTest {
+        val episode = EpisodeDto(
+            id = 1,
+            name = "Pilot",
+            air_date = "December 2, 2013",
+            episode = "S01E01",
+            characters = listOf("https://rickandmortyapi.com/api/character/42")
+        )
+        val character = CharacterDto(
+            id = 42,
+            name = "Rick Sanchez",
+            status = "Alive",
+            species = "Human",
+            type = "",
+            gender = "Male",
+            origin = NamedResourceDto("Earth (C-137)", ""),
+            location = NamedResourceDto("Earth (Replacement Dimension)", ""),
+            image = "https://example.com/rick.png",
+            episode = emptyList(),
+            url = "",
+            created = ""
+        )
+        coEvery { api.getEpisode(1) } returns episode
+        coEvery { api.getCharactersByIds("42") } returns json.encodeToJsonElement(character)
+
+        val result = repository.getEpisodeDetails(1)
+
+        assertEquals("Pilot", result.name)
+        assertEquals("S01E01", result.code)
+        assertEquals(1, result.characters.size)
+        assertEquals("Rick Sanchez", result.characters.single().name)
+        assertEquals(42, result.characters.single().id)
+    }
+}

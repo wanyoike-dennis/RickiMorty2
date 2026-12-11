@@ -3,13 +3,11 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
-
 android {
     namespace = "com.inventsolutions.rickimorty.data.repository"
     compileSdk { version = release(37) }
     defaultConfig { minSdk = 24 }
 }
-
 dependencies {
     implementation(project(":core:database"))
     implementation(project(":data:remote"))
@@ -24,4 +22,7 @@ dependencies {
     implementation(libs.room.ktx)
     implementation(libs.retrofit)
     implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
