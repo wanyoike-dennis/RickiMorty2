@@ -8,6 +8,7 @@ import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,6 +85,8 @@ class LocationsViewModel @Inject constructor(
             _detailsState.value = LocationDetailsUiState.Loading
             _detailsState.value = try {
                 LocationDetailsUiState.Success(getLocationDetails(locationId))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
             } catch (exception: Exception) {
                 LocationDetailsUiState.Error(
                     exception.message?.takeIf(String::isNotBlank)
