@@ -86,7 +86,9 @@ fun RickiMortyApp() {
                     onExploreEpisodes = { navController.navigate(AppRoutes.EPISODES) })
             }
             composable(AppRoutes.CHARACTERS) {
-                CharactersScreen { id -> navController.navigate(AppRoutes.characterDetails(id)) }
+                CharactersScreen(onCharacterClick = { id ->
+                    navController.navigate(AppRoutes.characterDetails(id))
+                })
             }
             composable(AppRoutes.CHARACTER_DETAILS,
                 arguments = listOf(navArgument("characterId") { type = NavType.IntType })) { entry ->
