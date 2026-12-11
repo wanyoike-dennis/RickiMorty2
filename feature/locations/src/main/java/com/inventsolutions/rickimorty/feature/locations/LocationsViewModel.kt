@@ -103,7 +103,7 @@ class LocationsViewModel @Inject constructor(
             _detailsState.value = LocationDetailsUiState.Loading
             _detailsState.value = try {
                 getLocationDetails(locationId).let { details ->
-                    recordRecentlyViewed(details.toRecentlyViewed())
+                    recordRecentlyViewedSafely(details.toRecentlyViewed())
                     LocationDetailsUiState.Success(details, isOfflineSnapshot = details.isOfflineSnapshot)
                 }
             } catch (cancellation: CancellationException) {
@@ -112,7 +112,7 @@ class LocationsViewModel @Inject constructor(
                 val snapshot = observeSavedItem(SavedItemType.LOCATION, locationId).first()
                 if (snapshot != null) {
                     LocationDetails(snapshot.id, snapshot.title, snapshot.subtitle, snapshot.description, emptyList(), isOfflineSnapshot = true)
-                        .also { recordRecentlyViewed(it.toRecentlyViewed()) }
+                        .also { recordRecentlyViewedSafely(it.toRecentlyViewed()) }
                         .let { LocationDetailsUiState.Success(it, isOfflineSnapshot = true) }
                 } else {
                     LocationDetailsUiState.Error("This location couldn't be loaded. Check your connection and try again.")
@@ -129,6 +129,16 @@ class LocationsViewModel @Inject constructor(
         imageUrl = "",
         viewedAt = System.currentTimeMillis()
     )
+
+    private suspend fun recordRecentlyViewedSafely(item: RecentlyViewed) {
+        try {
+            recordRecentlyViewed(item)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // History persistence must never prevent the detail page from opening.
+        }
+    }
 
     fun retryDetails() { currentLocationId?.let(::loadDetails) }
 }
