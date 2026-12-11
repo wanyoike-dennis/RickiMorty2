@@ -68,6 +68,11 @@ fun LocationDetailsScreen(
                 contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                if (result.isOfflineSnapshot) item {
+                    item {
+                        Text("OFFLINE SAVED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -108,7 +113,7 @@ fun LocationDetailsScreen(
                     item {
                         EmptyState(
                             title = "No residents listed",
-                            message = "The API has no resident records for this location.",
+                            message = if (result.isOfflineSnapshot) "Resident records are not stored in the offline snapshot." else "The API has no resident records for this location.",
                             icon = Icons.Outlined.Public,
                             modifier = Modifier.padding(vertical = 28.dp)
                         )
