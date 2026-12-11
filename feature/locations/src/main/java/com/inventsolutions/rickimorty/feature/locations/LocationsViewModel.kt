@@ -11,6 +11,7 @@ import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.GetLocationsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedIdsUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +30,7 @@ import javax.inject.Inject
 
 sealed interface LocationDetailsUiState {
     data object Loading : LocationDetailsUiState
-    data class Success(val location: LocationDetails) : LocationDetailsUiState
+    data class Success(val location: LocationDetails, val isOfflineSnapshot: Boolean = false) : LocationDetailsUiState
     data class Error(val message: String) : LocationDetailsUiState
 }
 
@@ -37,6 +39,7 @@ sealed interface LocationDetailsUiState {
 class LocationsViewModel @Inject constructor(
     getLocations: GetLocationsUseCase,
     private val getLocationDetails: GetLocationDetailsUseCase,
+    private val observeSavedItem: ObserveSavedItemUseCase,
     observeSavedIds: ObserveSavedIdsUseCase,
     private val saveItem: SaveItemUseCase,
     private val removeSavedItem: RemoveSavedItemUseCase
@@ -141,10 +144,24 @@ class LocationsViewModel @Inject constructor(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (exception: Exception) {
-                LocationDetailsUiState.Error(
-                    exception.message?.takeIf(String::isNotBlank)
-                        ?: "We couldn't load this location. Check your connection and try again."
-                )
+                val snapshot = observeSavedItem(SavedItemType.LOCATION, locationId).first()
+                if (snapshot != null) {
+                    LocationDetailsUiState.Success(
+                        LocationDetails(
+                            id = snapshot.id,
+                            name = snapshot.title,
+                            type = snapshot.subtitle,
+                            dimension = snapshot.description,
+                            residents = emptyList()
+                        ),
+                        isOfflineSnapshot = true
+                    )
+                } else {
+                    LocationDetailsUiState.Error(
+                        exception.message?.takeIf(String::isNotBlank)
+                            ?: "We couldn't load this location. Check your connection and try again."
+                    )
+                }
             }
         }
     }
