@@ -37,7 +37,7 @@ class EpisodeRepositoryImpl @Inject constructor(
             config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
             remoteMediator = EpisodeRemoteMediator(api, database, filters),
             pagingSourceFactory = {
-                val queryKey = listOf(filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
+                val queryKey = listOf("episode", filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
                 database.episodeDao().pagingSource(queryKey, filters.name.trim(), filters.seasonCode)
             }
         ).flow.map { data -> data.map { it.toDomain() } }
