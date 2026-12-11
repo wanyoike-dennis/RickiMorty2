@@ -8,6 +8,7 @@ import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,7 +20,7 @@ class FavouritesViewModel @Inject constructor(
     private val removeSavedItem: RemoveSavedItemUseCase
 ) : ViewModel() {
     private val query = MutableStateFlow("")
-    val searchText = query
+    val searchText = query.asStateFlow()
 
     val savedItems = combine(observeSavedItems(), query) { items, search ->
         items.filter { item ->
