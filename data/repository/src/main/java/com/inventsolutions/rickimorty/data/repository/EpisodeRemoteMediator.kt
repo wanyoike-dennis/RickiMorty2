@@ -57,7 +57,7 @@ class EpisodeRemoteMediator(
                 val entities = response.results.map { dto ->
                     EpisodeEntity(dto.id, dto.name, dto.air_date, dto.episode, dto.characters.size)
                 }
-                episodes.upsert(entities)
+                episodes.upsertAll(entities)
                 queryCache.upsert(entities.mapIndexed { index, item ->
                     EpisodeQueryEntity(queryKey, item.id, page, index)
                 })
