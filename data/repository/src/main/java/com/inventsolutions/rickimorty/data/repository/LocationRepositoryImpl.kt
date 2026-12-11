@@ -5,12 +5,10 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
-import androidx.room.withTransaction
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.LocationEntity
 import com.inventsolutions.rickimorty.data.mapper.toDetails
 import com.inventsolutions.rickimorty.data.mapper.toDomain
-import com.inventsolutions.rickimorty.data.mapper.toEntity
 import com.inventsolutions.rickimorty.data.mapper.toResidentCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
@@ -63,8 +61,7 @@ class LocationRepositoryImpl @Inject constructor(
             } catch (_: Exception) {
                 emptyList()
             }
-            database.withTransaction {
-                database.locationDao().upsert(
+            database.locationDao().upsert(
                     LocationEntity(
                         id = location.id,
                         name = location.name,
@@ -75,8 +72,6 @@ class LocationRepositoryImpl @Inject constructor(
                         detailsCached = true,
                         updatedAt = System.currentTimeMillis()
                     )
-                )
-            }
             return location.toDetails(residentDtos.map { it.toResidentCharacter() })
         } catch (cancellation: CancellationException) {
             throw cancellation
