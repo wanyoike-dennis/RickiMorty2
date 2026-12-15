@@ -157,7 +157,12 @@ fun LocationsScreen(
             }
         }
 
-        if (locations.loadState.refresh is LoadState.Error && locations.itemCount > 0) {\n            item(span = { GridItemSpan(maxLineSpan) }) {\n                CachedDataNotice(locations::retry)\n            }\n        }\n        when {
+        if (locations.loadState.refresh is LoadState.Error && locations.itemCount > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CachedDataNotice(locations::retry)
+            }
+        }
+        when {
             locations.loadState.refresh is LoadState.Loading && locations.itemCount == 0 -> {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     LoadingState("Scanning dimensions…", Modifier.padding(top = 42.dp))
