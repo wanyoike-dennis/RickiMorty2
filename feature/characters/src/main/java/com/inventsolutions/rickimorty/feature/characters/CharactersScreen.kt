@@ -86,7 +86,13 @@ fun CharactersScreen(
             )
         }
 
-        if (characters.loadState.refresh is LoadState.Error && characters.itemCount > 0) {\n            item(span = { GridItemSpan(maxLineSpan) }) {\n                CachedDataNotice(characters::retry)\n            }\n        }\n\n        if (characters.loadState.refresh is LoadState.Loading && characters.itemCount == 0) {
+        if (characters.loadState.refresh is LoadState.Error && characters.itemCount > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CachedDataNotice(characters::retry)
+            }
+        }
+
+        if (characters.loadState.refresh is LoadState.Loading && characters.itemCount == 0) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LoadingState("Scanning dimensional signatures…", Modifier.padding(top = 42.dp))
             }
