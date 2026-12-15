@@ -93,7 +93,12 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
                 }
             }
         }
-        if (episodes.loadState.refresh is LoadState.Error && episodes.itemCount > 0) {\n            item(span = { GridItemSpan(maxLineSpan) }) {\n                CachedDataNotice(episodes::retry)\n            }\n        }\n        when {
+        if (episodes.loadState.refresh is LoadState.Error && episodes.itemCount > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CachedDataNotice(episodes::retry)
+            }
+        }
+        when {
             episodes.loadState.refresh is LoadState.Loading && episodes.itemCount == 0 ->
                 item(span = { GridItemSpan(maxLineSpan) }) { LoadingState("Decoding transmissions…", Modifier.padding(top = 42.dp)) }
             episodes.loadState.refresh is LoadState.Error && episodes.itemCount == 0 ->
