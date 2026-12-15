@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
@@ -85,7 +86,7 @@ fun CharactersScreen(
             )
         }
 
-        if (characters.loadState.refresh is LoadState.Loading && characters.itemCount == 0) {
+        if (characters.loadState.refresh is LoadState.Error && characters.itemCount > 0) {\n            item(span = { GridItemSpan(maxLineSpan) }) {\n                CachedDataNotice(characters::retry)\n            }\n        }\n\n        if (characters.loadState.refresh is LoadState.Loading && characters.itemCount == 0) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LoadingState("Scanning dimensional signatures…", Modifier.padding(top = 42.dp))
             }

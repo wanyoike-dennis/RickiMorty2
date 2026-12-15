@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
@@ -92,7 +93,7 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
                 }
             }
         }
-        when {
+        if (episodes.loadState.refresh is LoadState.Error && episodes.itemCount > 0) {\n            item(span = { GridItemSpan(maxLineSpan) }) {\n                CachedDataNotice(episodes::retry)\n            }\n        }\n        when {
             episodes.loadState.refresh is LoadState.Loading && episodes.itemCount == 0 ->
                 item(span = { GridItemSpan(maxLineSpan) }) { LoadingState("Decoding transmissions…", Modifier.padding(top = 42.dp)) }
             episodes.loadState.refresh is LoadState.Error && episodes.itemCount == 0 ->

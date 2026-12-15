@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
@@ -156,7 +157,7 @@ fun LocationsScreen(
             }
         }
 
-        when {
+        if (locations.loadState.refresh is LoadState.Error && locations.itemCount > 0) {\n            item(span = { GridItemSpan(maxLineSpan) }) {\n                CachedDataNotice(locations::retry)\n            }\n        }\n        when {
             locations.loadState.refresh is LoadState.Loading && locations.itemCount == 0 -> {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     LoadingState("Scanning dimensions…", Modifier.padding(top = 42.dp))
