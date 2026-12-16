@@ -19,4 +19,6 @@ dependencies {
     implementation(libs.room.paging)
     implementation(libs.androidx.paging.runtime)
     ksp(libs.room.compiler)
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
 }
