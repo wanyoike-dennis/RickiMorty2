@@ -67,6 +67,12 @@ fun LocationDetailsScreen(
                 contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                if (location.isPartial) {
+                    item {
+                        Text("Some resident records could not be refreshed. The list may be incomplete.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (result.isOfflineSnapshot) {
                     item {
                         Text("OFFLINE CACHED SNAPSHOT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)

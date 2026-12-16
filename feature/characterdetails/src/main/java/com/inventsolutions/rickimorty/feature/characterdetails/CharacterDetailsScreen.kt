@@ -125,6 +125,9 @@ private fun CharacterDetailsContent(character: CharacterDetails, isSaved: Boolea
                 DetailRow("Origin dimension", character.originName)
                 DetailRow("Last detected location", character.locationName)
             }
+            if (character.isPartial) {
+                Text("Some episode records could not be refreshed. The details shown may be incomplete.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
             DetailSection("Recorded appearances", "03 / ARCHIVE  •  ${character.episodeAppearances.size}") {
                 if (character.episodeAppearances.isEmpty()) {
                     Text(if (isOfflineSnapshot) "Episode records are not stored in the offline snapshot." else "No episode records available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
