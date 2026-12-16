@@ -20,7 +20,8 @@ data class LocationDetails(
     val type: String,
     val dimension: String,
     val residents: List<ResidentCharacter>,
-    val isOfflineSnapshot: Boolean = false
+    val isOfflineSnapshot: Boolean = false,
+    val isPartial: Boolean = false
 )
 
 data class ResidentCharacter(

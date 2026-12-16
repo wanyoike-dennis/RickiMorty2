@@ -76,6 +76,7 @@ class CharacterRepositoryImpl @Inject constructor(
                 }
             }
 
+            val hasCompleteEpisodes = episodes.size == episodeIds.size
             return CharacterDetails(
                 id = character.id,
                 name = character.name,
@@ -86,7 +87,8 @@ class CharacterRepositoryImpl @Inject constructor(
                 imageUrl = character.image,
                 originName = character.origin.name,
                 locationName = character.location.name,
-                episodeAppearances = episodes
+                episodeAppearances = episodes,
+                isPartial = !hasCompleteEpisodes
             )
         } catch (cancellation: CancellationException) {
             throw cancellation

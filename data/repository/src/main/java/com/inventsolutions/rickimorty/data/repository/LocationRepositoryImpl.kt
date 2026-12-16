@@ -47,7 +47,8 @@ class LocationRepositoryImpl @Inject constructor(
         try {
             val location = api.getLocation(locationId)
             val residentIds = location.residents.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
-            val residentDtos = if (residentIds.isEmpty()) emptyList() else try {
+            val previous = database.locationDao().getById(location.id)
+            val fetchedResidentDtos = if (residentIds.isEmpty()) emptyList() else try {
                 val response = api.getCharactersByIds(residentIds.joinToString(","))
                 val dtos = when (response) {
                     is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
@@ -61,8 +62,11 @@ class LocationRepositoryImpl @Inject constructor(
             } catch (_: Exception) {
                 emptyList()
             }
-            val previous = database.locationDao().getById(location.id)
-            val hasCompleteResidents = residentDtos.size == residentIds.size
+            val hasCompleteResidents = fetchedResidentDtos.size == residentIds.size
+            val cachedResidents = if (hasCompleteResidents) emptyList() else runCatching {
+                json.decodeFromString<List<CharacterDto>>(previous?.residentSnapshotsJson ?: "[]")
+            }.getOrDefault(emptyList())
+            val residentDtos = if (hasCompleteResidents) fetchedResidentDtos else cachedResidents
             database.locationDao().upsert(
                 LocationEntity(
                     id = location.id,
@@ -76,7 +80,7 @@ class LocationRepositoryImpl @Inject constructor(
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            return location.toDetails(residentDtos.map { it.toResidentCharacter() })
+            return location.toDetails(residentDtos.map { it.toResidentCharacter() }).copy(isPartial = !hasCompleteResidents)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (exception: Exception) {
