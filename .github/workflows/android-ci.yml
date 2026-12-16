@@ -1,3 +1,4 @@
+# Android verification for application changes.
 name: Android CI
 
 on:
