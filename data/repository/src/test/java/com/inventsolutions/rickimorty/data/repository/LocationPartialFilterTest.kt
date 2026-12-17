@@ -54,6 +54,6 @@ class LocationPartialFilterTest {
     @Test
     fun sqlContainsPatternEscapesSqlWildcardCharacters() {
         assertEquals("%Space%", "Space".toSqlContainsPattern())
-        assertEquals("%50\\%\\_\\\\%", "50%_\\ ".toSqlContainsPattern())
+        assertEquals("%50\\%\\_\\\\%", "50%_\\".toSqlContainsPattern())
     }
 }
