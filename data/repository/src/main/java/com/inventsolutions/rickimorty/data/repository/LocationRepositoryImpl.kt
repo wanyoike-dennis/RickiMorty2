@@ -38,8 +38,13 @@ class LocationRepositoryImpl @Inject constructor(
             config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
             remoteMediator = LocationRemoteMediator(api, database, filters),
             pagingSourceFactory = {
-                val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
-                database.locationDao().pagingSource(queryKey, filters.name.trim(), filters.type, filters.dimension)
+                val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().trim().lowercase(), filters.dimension.orEmpty().trim().lowercase()).joinToString("|")
+                database.locationDao().pagingSource(
+                    queryKey = queryKey,
+                    namePattern = filters.name.toSqlContainsPattern(),
+                    typePattern = filters.type?.trim()?.takeIf(String::isNotBlank)?.toSqlContainsPattern(),
+                    dimensionPattern = filters.dimension?.trim()?.takeIf(String::isNotBlank)?.toSqlContainsPattern()
+                )
             }
         ).flow.map { data -> data.map { it.toDomain() } }
 
@@ -107,4 +112,13 @@ class LocationRepositoryImpl @Inject constructor(
     private companion object {
         const val NETWORK_PAGE_SIZE = 20
     }
+}
+
+internal fun String.toSqlContainsPattern(): String = buildString {
+    append('%')
+    for (character in this@toSqlContainsPattern) {
+        if (character == '\\' || character == '%' || character == '_') append('\\')
+        append(character)
+    }
+    append('%')
 }
