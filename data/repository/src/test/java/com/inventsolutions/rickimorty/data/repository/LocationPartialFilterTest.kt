@@ -2,6 +2,7 @@ package com.inventsolutions.rickimorty.data.repository
 
 import com.inventsolutions.rickimorty.data.remote.dto.LocationDto
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,5 +53,10 @@ class LocationPartialFilterTest {
                 LocationFilters(type = "  ", dimension = "")
             )
         )
+    }
+    @Test
+    fun sqlContainsPatternEscapesSqlWildcardCharacters() {
+        assertEquals("%Space%", "Space".toSqlContainsPattern())
+        assertEquals("%50\\%\\_\\\\%", "50%_\\\\ ".trim().toSqlContainsPattern())
     }
 }
