@@ -41,7 +41,7 @@ class LocationRepositoryImpl @Inject constructor(
                 val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().trim().lowercase(), filters.dimension.orEmpty().trim().lowercase()).joinToString("|")
                 database.locationDao().pagingSource(
                     queryKey = queryKey,
-                    namePattern = filters.name.toSqlContainsPattern(),
+                    namePattern = filters.name.trim().toSqlContainsPattern(),
                     typePattern = filters.type?.trim()?.takeIf(String::isNotBlank)?.toSqlContainsPattern(),
                     dimensionPattern = filters.dimension?.trim()?.takeIf(String::isNotBlank)?.toSqlContainsPattern()
                 )
