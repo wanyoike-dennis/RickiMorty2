@@ -96,10 +96,10 @@ class LocationRemoteMediator(
                 }
 
                 matchingLocationsFound = response.results.any { it.matchesPartialFilters(filters) }
-                if (!endReached && !matchingLocationsFound) page++
-            } while (!endReached && !matchingLocationsFound)
+                if (!endReached && !matchingLocationsFound && loadType != LoadType.PREPEND) page++
+            } while (loadType != LoadType.PREPEND && !endReached && !matchingLocationsFound)
 
-            MediatorResult.Success(endReached)
+            MediatorResult.Success(endReached || loadType == LoadType.PREPEND)
         } catch (exception: HttpException) {
             if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
                 database.withTransaction { keys.clear(queryKey); queryCache.clear(queryKey) }
