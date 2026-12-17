@@ -13,6 +13,8 @@ class LocationFilterPatternTest {
 
     @Test
     fun escapesSqlLikeWildcardsAndEscapeCharacter() {
-        assertEquals("%100\%\_\\ safe%", "100%_\ safe".toSqlContainsPattern())
+        val input = "100%_" + '\\' + " safe"
+        val expected = "%100" + '\\' + "%" + '\\' + "_" + '\\' + '\\' + " safe%"
+        assertEquals(expected, input.toSqlContainsPattern())
     }
 }
