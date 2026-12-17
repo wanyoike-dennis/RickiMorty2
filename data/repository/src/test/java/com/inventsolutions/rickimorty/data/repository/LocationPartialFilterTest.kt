@@ -48,15 +48,12 @@ class LocationPartialFilterTest {
 
     @Test
     fun blankFiltersDoNotRestrictResults() {
-        assertTrue(
-            location.matchesPartialFilters(
-                LocationFilters(type = "  ", dimension = "")
-            )
-        )
+        assertTrue(location.matchesPartialFilters(LocationFilters(type = "  ", dimension = "")))
     }
+
     @Test
     fun sqlContainsPatternEscapesSqlWildcardCharacters() {
         assertEquals("%Space%", "Space".toSqlContainsPattern())
-        assertEquals("%50\\%\\_\\\\%", "50%_\\\\ ".trim().toSqlContainsPattern())
+        assertEquals("%50\\%\\_\\\\%", "50%_\\ ".toSqlContainsPattern())
     }
 }
