@@ -21,7 +21,7 @@ class LocationRemoteMediator(
     private val database: RickiMortyDatabase,
     private val filters: LocationFilters
 ) : RemoteMediator<Int, LocationEntity>() {
-    private val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
+    private val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().trim().lowercase(), filters.dimension.orEmpty().trim().lowercase()).joinToString("|")
     private val locations = database.locationDao()
     private val queryCache = database.locationQueryCacheDao()
     private val keys = database.cachedPageKeyDao()
@@ -44,8 +44,8 @@ class LocationRemoteMediator(
             val response = api.getLocations(
                 page = page,
                 name = filters.name.trim().takeIf(String::isNotBlank),
-                type = filters.type,
-                dimension = filters.dimension
+                type = filters.type?.trim()?.takeIf(String::isNotBlank),
+                dimension = filters.dimension?.trim()?.takeIf(String::isNotBlank)
             )
             val endReached = response.info.next == null
             database.withTransaction {
