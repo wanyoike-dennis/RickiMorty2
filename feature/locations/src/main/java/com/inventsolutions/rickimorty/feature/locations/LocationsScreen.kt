@@ -143,7 +143,8 @@ fun LocationsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text("Location type") },
-                        placeholder = { Text("e.g. Planet") }
+                        placeholder = { Text("e.g. Space") },
+                        supportingText = { Text("Partial, case-insensitive match") }
                     )
                     OutlinedTextField(
                         value = dimensionText,
@@ -151,7 +152,8 @@ fun LocationsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text("Dimension") },
-                        placeholder = { Text("e.g. Dimension C-137") }
+                        placeholder = { Text("e.g. C-137") },
+                        supportingText = { Text("Partial, case-insensitive match") }
                     )
                 }
             }
