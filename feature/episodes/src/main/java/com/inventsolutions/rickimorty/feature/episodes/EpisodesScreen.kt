@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
@@ -90,6 +91,11 @@ fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit 
                                 selectedLabelColor = MaterialTheme.colorScheme.primary))
                     }
                 }
+            }
+        }
+        if (episodes.loadState.refresh is LoadState.Error && episodes.itemCount > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CachedDataNotice(episodes::retry)
             }
         }
         when {

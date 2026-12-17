@@ -45,6 +45,10 @@ fun EpisodeDetailsScreen(episodeId: Int, onCharacterClick: (Int) -> Unit,
             val episode = result.episode
             LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (episode.isPartial) item {
+                    Text("Some character records could not be refreshed. The list may be incomplete.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (episode.isOfflineSnapshot) {
                     item {
                         Text("OFFLINE CACHED COPY", style = MaterialTheme.typography.labelSmall,

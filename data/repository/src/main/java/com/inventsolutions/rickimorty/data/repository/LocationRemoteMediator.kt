@@ -10,6 +10,7 @@ import com.inventsolutions.rickimorty.core.database.entity.CachedPageKeyEntity
 import com.inventsolutions.rickimorty.core.database.entity.LocationEntity
 import com.inventsolutions.rickimorty.core.database.entity.LocationQueryEntity
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
+import com.inventsolutions.rickimorty.data.remote.dto.LocationDto
 import com.inventsolutions.rickimorty.domain.model.Location
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import retrofit2.HttpException
@@ -21,7 +22,12 @@ class LocationRemoteMediator(
     private val database: RickiMortyDatabase,
     private val filters: LocationFilters
 ) : RemoteMediator<Int, LocationEntity>() {
-    private val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
+    private val queryKey = listOf(
+        "location",
+        filters.name.trim().lowercase(),
+        filters.type.orEmpty().trim().lowercase(),
+        filters.dimension.orEmpty().trim().lowercase()
+    ).joinToString("|")
     private val locations = database.locationDao()
     private val queryCache = database.locationQueryCacheDao()
     private val keys = database.cachedPageKeyDao()
@@ -29,7 +35,7 @@ class LocationRemoteMediator(
     override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
 
     override suspend fun load(loadType: LoadType, state: PagingState<Int, LocationEntity>): MediatorResult {
-        val page = when (loadType) {
+        var page = when (loadType) {
             LoadType.REFRESH -> 1
             LoadType.PREPEND -> {
                 val first = state.firstItemOrNull() ?: return MediatorResult.Success(true)
@@ -40,43 +46,60 @@ class LocationRemoteMediator(
                 keys.get(queryKey, last.id)?.nextKey ?: return MediatorResult.Success(true)
             }
         }
+
         return try {
-            val response = api.getLocations(
-                page = page,
-                name = filters.name.trim().takeIf(String::isNotBlank),
-                type = filters.type,
-                dimension = filters.dimension
-            )
-            val endReached = response.info.next == null
-            database.withTransaction {
-                if (loadType == LoadType.REFRESH) {
-                    keys.clear(queryKey)
-                    queryCache.clear(queryKey)
+            var endReached: Boolean
+            var matchingLocationsFound: Boolean
+            do {
+                val response = api.getLocations(
+                    page = page,
+                    name = filters.name.trim().takeIf(String::isNotBlank),
+                    // The API treats type and dimension as exact filters. Apply those
+                    // two filters locally so partial searches behave the same online/offline.
+                    type = null,
+                    dimension = null
+                )
+                endReached = response.info.next == null
+
+                database.withTransaction {
+                    if (loadType == LoadType.REFRESH && page == 1) {
+                        keys.clear(queryKey)
+                        queryCache.clear(queryKey)
+                    }
+                    val existing = locations.getByIds(response.results.map { it.id }).associateBy { it.id }
+                    val now = System.currentTimeMillis()
+                    val entities = response.results.map { dto ->
+                        val cached = existing[dto.id]
+                        LocationEntity(
+                            id = dto.id,
+                            name = dto.name,
+                            type = dto.type,
+                            dimension = dto.dimension,
+                            residentCount = dto.residents.size,
+                            residentSnapshotsJson = cached?.residentSnapshotsJson ?: "[]",
+                            detailsCached = cached?.detailsCached ?: false,
+                            updatedAt = now
+                        )
+                    }
+                    locations.upsertAll(entities)
+                    queryCache.upsert(entities.mapIndexed { index, item ->
+                        LocationQueryEntity(queryKey, item.id, page, index)
+                    })
+                    keys.insertAll(entities.map { item ->
+                        CachedPageKeyEntity(
+                            queryKey,
+                            item.id,
+                            if (page == 1) null else page - 1,
+                            if (endReached) null else page + 1
+                        )
+                    })
                 }
-                val existing = locations.getByIds(response.results.map { it.id }).associateBy { it.id }
-                val now = System.currentTimeMillis()
-                val entities = response.results.map { dto ->
-                    val cached = existing[dto.id]
-                    LocationEntity(
-                        id = dto.id,
-                        name = dto.name,
-                        type = dto.type,
-                        dimension = dto.dimension,
-                        residentCount = dto.residents.size,
-                        residentSnapshotsJson = cached?.residentSnapshotsJson ?: "[]",
-                        detailsCached = cached?.detailsCached ?: false,
-                        updatedAt = now
-                    )
-                }
-                locations.upsertAll(entities)
-                queryCache.upsert(entities.mapIndexed { index, item ->
-                    LocationQueryEntity(queryKey, item.id, page, index)
-                })
-                keys.insertAll(entities.map { item ->
-                    CachedPageKeyEntity(queryKey, item.id, if (page == 1) null else page - 1, if (endReached) null else page + 1)
-                })
-            }
-            MediatorResult.Success(endReached)
+
+                matchingLocationsFound = response.results.any { it.matchesPartialFilters(filters) }
+                if (!endReached && !matchingLocationsFound && loadType != LoadType.PREPEND) page++
+            } while (loadType != LoadType.PREPEND && !endReached && !matchingLocationsFound)
+
+            MediatorResult.Success(endReached || loadType == LoadType.PREPEND)
         } catch (exception: HttpException) {
             if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
                 database.withTransaction { keys.clear(queryKey); queryCache.clear(queryKey) }
@@ -88,5 +111,16 @@ class LocationRemoteMediator(
             MediatorResult.Error(exception)
         }
     }
+}
 
+internal fun LocationDto.matchesPartialFilters(filters: LocationFilters): Boolean {
+    // Copy cross-module properties into local vals so Kotlin can safely smart-cast them.
+    val typeFilter = filters.type
+    val dimensionFilter = filters.dimension
+
+    val typeMatches = typeFilter.isNullOrBlank() ||
+        type.contains(typeFilter.trim(), ignoreCase = true)
+    val dimensionMatches = dimensionFilter.isNullOrBlank() ||
+        dimension.contains(dimensionFilter.trim(), ignoreCase = true)
+    return typeMatches && dimensionMatches
 }

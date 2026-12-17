@@ -47,7 +47,8 @@ class EpisodeRepositoryImpl @Inject constructor(
         try {
             val episode = api.getEpisode(episodeId)
             val characterIds = episode.characters.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
-            val characterDtos = if (characterIds.isEmpty()) emptyList() else try {
+            val previous = database.episodeDao().getById(episode.id)
+            val fetchedCharacterDtos = if (characterIds.isEmpty()) emptyList() else try {
                 val response = api.getCharactersByIds(characterIds.joinToString(","))
                 val dtos = when (response) {
                     is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
@@ -61,8 +62,11 @@ class EpisodeRepositoryImpl @Inject constructor(
             } catch (_: Exception) {
                 emptyList()
             }
-            val previous = database.episodeDao().getById(episode.id)
-            val hasCompleteCharacters = characterDtos.size == characterIds.size
+            val hasCompleteCharacters = fetchedCharacterDtos.size == characterIds.size
+            val cachedCharacters = if (hasCompleteCharacters) emptyList() else runCatching {
+                json.decodeFromString<List<CharacterDto>>(previous?.characterSnapshotsJson ?: "[]")
+            }.getOrDefault(emptyList())
+            val characterDtos = if (hasCompleteCharacters) fetchedCharacterDtos else cachedCharacters
             database.episodeDao().upsert(
                 EpisodeEntity(
                     id = episode.id,
@@ -76,7 +80,7 @@ class EpisodeRepositoryImpl @Inject constructor(
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            return episode.toDetails(characterDtos.map { it.toEpisodeCharacter() })
+            return episode.toDetails(characterDtos.map { it.toEpisodeCharacter() }).copy(isPartial = !hasCompleteCharacters)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (exception: Exception) {

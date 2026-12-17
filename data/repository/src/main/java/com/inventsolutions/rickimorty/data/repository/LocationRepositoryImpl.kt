@@ -38,8 +38,13 @@ class LocationRepositoryImpl @Inject constructor(
             config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
             remoteMediator = LocationRemoteMediator(api, database, filters),
             pagingSourceFactory = {
-                val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().lowercase(), filters.dimension.orEmpty().lowercase()).joinToString("|")
-                database.locationDao().pagingSource(queryKey, filters.name.trim(), filters.type, filters.dimension)
+                val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().trim().lowercase(), filters.dimension.orEmpty().trim().lowercase()).joinToString("|")
+                database.locationDao().pagingSource(
+                    queryKey = queryKey,
+                    namePattern = filters.name.trim().toSqlContainsPattern(),
+                    typePattern = filters.type?.trim()?.takeIf(String::isNotBlank)?.toSqlContainsPattern(),
+                    dimensionPattern = filters.dimension?.trim()?.takeIf(String::isNotBlank)?.toSqlContainsPattern()
+                )
             }
         ).flow.map { data -> data.map { it.toDomain() } }
 
@@ -47,7 +52,8 @@ class LocationRepositoryImpl @Inject constructor(
         try {
             val location = api.getLocation(locationId)
             val residentIds = location.residents.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
-            val residentDtos = if (residentIds.isEmpty()) emptyList() else try {
+            val previous = database.locationDao().getById(location.id)
+            val fetchedResidentDtos = if (residentIds.isEmpty()) emptyList() else try {
                 val response = api.getCharactersByIds(residentIds.joinToString(","))
                 val dtos = when (response) {
                     is JsonArray -> response.map { json.decodeFromJsonElement<CharacterDto>(it) }
@@ -61,8 +67,11 @@ class LocationRepositoryImpl @Inject constructor(
             } catch (_: Exception) {
                 emptyList()
             }
-            val previous = database.locationDao().getById(location.id)
-            val hasCompleteResidents = residentDtos.size == residentIds.size
+            val hasCompleteResidents = fetchedResidentDtos.size == residentIds.size
+            val cachedResidents = if (hasCompleteResidents) emptyList() else runCatching {
+                json.decodeFromString<List<CharacterDto>>(previous?.residentSnapshotsJson ?: "[]")
+            }.getOrDefault(emptyList())
+            val residentDtos = if (hasCompleteResidents) fetchedResidentDtos else cachedResidents
             database.locationDao().upsert(
                 LocationEntity(
                     id = location.id,
@@ -76,7 +85,7 @@ class LocationRepositoryImpl @Inject constructor(
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            return location.toDetails(residentDtos.map { it.toResidentCharacter() })
+            return location.toDetails(residentDtos.map { it.toResidentCharacter() }).copy(isPartial = !hasCompleteResidents)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (exception: Exception) {
@@ -103,4 +112,13 @@ class LocationRepositoryImpl @Inject constructor(
     private companion object {
         const val NETWORK_PAGE_SIZE = 20
     }
+}
+
+internal fun String.toSqlContainsPattern(): String = buildString {
+    append('%')
+    for (character in this@toSqlContainsPattern) {
+        if (character == '\\' || character == '%' || character == '_') append('\\')
+        append(character)
+    }
+    append('%')
 }

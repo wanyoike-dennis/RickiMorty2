@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
@@ -142,7 +143,8 @@ fun LocationsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text("Location type") },
-                        placeholder = { Text("e.g. Planet") }
+                        placeholder = { Text("e.g. Space") },
+                        supportingText = { Text("Partial, case-insensitive match") }
                     )
                     OutlinedTextField(
                         value = dimensionText,
@@ -150,12 +152,18 @@ fun LocationsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text("Dimension") },
-                        placeholder = { Text("e.g. Dimension C-137") }
+                        placeholder = { Text("e.g. C-137") },
+                        supportingText = { Text("Partial, case-insensitive match") }
                     )
                 }
             }
         }
 
+        if (locations.loadState.refresh is LoadState.Error && locations.itemCount > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CachedDataNotice(locations::retry)
+            }
+        }
         when {
             locations.loadState.refresh is LoadState.Loading && locations.itemCount == 0 -> {
                 item(span = { GridItemSpan(maxLineSpan) }) {
