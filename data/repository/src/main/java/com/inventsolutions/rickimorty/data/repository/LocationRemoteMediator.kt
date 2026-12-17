@@ -114,9 +114,13 @@ class LocationRemoteMediator(
 }
 
 internal fun LocationDto.matchesPartialFilters(filters: LocationFilters): Boolean {
-    val typeMatches = filters.type.isNullOrBlank() ||
-        type.contains(filters.type.trim(), ignoreCase = true)
-    val dimensionMatches = filters.dimension.isNullOrBlank() ||
-        dimension.contains(filters.dimension.trim(), ignoreCase = true)
+    // Copy cross-module properties into local vals so Kotlin can safely smart-cast them.
+    val typeFilter = filters.type
+    val dimensionFilter = filters.dimension
+
+    val typeMatches = typeFilter.isNullOrBlank() ||
+        type.contains(typeFilter.trim(), ignoreCase = true)
+    val dimensionMatches = dimensionFilter.isNullOrBlank() ||
+        dimension.contains(dimensionFilter.trim(), ignoreCase = true)
     return typeMatches && dimensionMatches
 }
