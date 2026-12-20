@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.util.Calendar
 import javax.inject.Inject
 
 sealed interface RandomDiscoveryState {
@@ -57,7 +57,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _featuredCharacter.value =
-                    getRandomDiscovery.getDailyFeaturedCharacter(LocalDate.now().dayOfYear)
+                    getRandomDiscovery.getDailyFeaturedCharacter(Calendar.getInstance().get(Calendar.DAY_OF_YEAR))
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
