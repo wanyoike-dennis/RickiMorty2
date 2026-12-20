@@ -153,10 +153,9 @@ fun CharacterCard(
                 ) {
                     Text(
                         "${character.episodeCount} EP",
-                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold,
-                        fontFeatureSettings = "tnum",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.sp(-0.2f)),
                     )
                 }
             }
