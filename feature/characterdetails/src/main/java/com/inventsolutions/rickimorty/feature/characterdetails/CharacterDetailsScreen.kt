@@ -188,7 +188,7 @@ private fun CharacterDetailsContent(
                             FilterChip(selected = selectedSeason == "ALL", onClick = { selectedSeason = "ALL" }, label = { Text("All") })
                             seasons.forEach { season ->
                                 FilterChip(selected = selectedSeason == season, onClick = { selectedSeason = season },
-                                    label = { Text(season.replace("S", "S")) })
+                                    label = { Text("S${season.removePrefix("S").toIntOrNull() ?: season.removePrefix("S")}") })
                             }
                         }
                         visibleEpisodes.forEachIndexed { index, episode ->
