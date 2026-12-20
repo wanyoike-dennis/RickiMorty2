@@ -160,11 +160,18 @@ fun HomeScreen(
                     .padding(top = 2.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(
-                    "RICKIMORTY 2.0  •  UNOFFICIAL FAN EXPERIENCE",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "RICKIMORTY 2.0  •  UNOFFICIAL FAN EXPERIENCE",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "DATA VIA THE RICK AND MORTY API",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                    )
+                }
             }
         }
     }
