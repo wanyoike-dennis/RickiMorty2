@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.domain.model.Character
 
@@ -155,7 +156,7 @@ fun CharacterCard(
                         "${character.episodeCount} EP",
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.sp(-0.2f)),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", letterSpacing = (-0.2).sp),
                     )
                 }
             }
