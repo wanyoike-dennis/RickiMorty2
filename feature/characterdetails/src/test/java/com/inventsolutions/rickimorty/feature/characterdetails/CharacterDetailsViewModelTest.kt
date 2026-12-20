@@ -6,6 +6,7 @@ import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetCharacterDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveIsSavedUseCase
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.repository.SavedItemsRepository
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
@@ -30,7 +31,8 @@ class CharacterDetailsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val getDetails = mockk<GetCharacterDetailsUseCase>()
     private val observeIsSaved = mockk<ObserveIsSavedUseCase>(relaxed = true)
-    private val observeSavedItem = mockk<ObserveSavedItemUseCase>()
+    private val savedItemsRepository = mockk<SavedItemsRepository>()
+    private val observeSavedItem = ObserveSavedItemUseCase(savedItemsRepository)
     private lateinit var viewModel: CharacterDetailsViewModel
 
     @Before fun setUp() {
@@ -59,7 +61,7 @@ class CharacterDetailsViewModelTest {
     }
 
     @Test fun `load exposes friendly error when request fails and no snapshot exists`() = runTest(dispatcher) {
-        every { observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(null)
+        every { savedItemsRepository.observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(null)
         coEvery { getDetails(2) } throws IllegalStateException("Unable to resolve host")
         viewModel.load(2)
         advanceUntilIdle()
@@ -80,7 +82,7 @@ class CharacterDetailsViewModelTest {
             savedAt = 100L
         )
         coEvery { getDetails(2) } throws IllegalStateException("Network unavailable")
-        every { observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(snapshot)
+        every { savedItemsRepository.observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(snapshot)
 
         viewModel.load(2)
         advanceUntilIdle()
