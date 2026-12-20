@@ -100,7 +100,8 @@ class LocationRepositoryImpl @Inject constructor(
                     type = cached.type,
                     dimension = cached.dimension,
                     residents = residents.map { it.toResidentCharacter() },
-                    isOfflineSnapshot = true
+                    isOfflineSnapshot = true,
+                    isPartial = residents.size < cached.residentCount
                 )
             }
             throw exception
