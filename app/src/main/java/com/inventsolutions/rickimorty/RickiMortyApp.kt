@@ -1,10 +1,13 @@
 package com.inventsolutions.rickimorty
+import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -15,6 +18,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +51,12 @@ fun RickiMortyApp() {
     val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.HOME
+    val episodeId = backStackEntry?.arguments?.getInt("episodeId") ?: 0
+    var episodeWatched by remember(episodeId) { mutableStateOf(false) }
+    LaunchedEffect(episodeId, currentRoute) {
+        episodeWatched = episodeId.toString() in context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
+            .getStringSet("watched_episode_ids", emptySet()).orEmpty()
+    }
     val isCharacterDetails = currentRoute == AppRoutes.CHARACTER_DETAILS
     val isLocationDetails = currentRoute == AppRoutes.LOCATION_DETAILS
     val isEpisodeDetails = currentRoute == AppRoutes.EPISODE_DETAILS
@@ -66,7 +80,13 @@ fun RickiMortyApp() {
                 }
             }, actions = {
                 if (isEpisodeDetails) IconButton(onClick = {
-                    val episodeId = backStackEntry?.arguments?.getInt("episodeId") ?: 0
+                    episodeWatched = !episodeWatched
+                    val preferences = context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
+                    val ids = preferences.getStringSet("watched_episode_ids", emptySet()).orEmpty().toMutableSet()
+                    if (episodeWatched) ids.add(episodeId.toString()) else ids.remove(episodeId.toString())
+                    preferences.edit().putStringSet("watched_episode_ids", ids).apply()
+                }) { Icon(if (episodeWatched) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, contentDescription = if (episodeWatched) "Mark episode unwatched" else "Mark episode watched") }
+                if (isEpisodeDetails) IconButton(onClick = {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, "Check out Rick and Morty episode #$episodeId in RickiMorty 2!")
@@ -119,8 +139,18 @@ fun RickiMortyApp() {
             }
             composable(AppRoutes.EPISODE_DETAILS,
                 arguments = listOf(navArgument("episodeId") { type = NavType.IntType })) { entry ->
-                EpisodeDetailsScreen(entry.arguments?.getInt("episodeId") ?: 0,
-                    onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) })
+                EpisodeDetailsScreen(
+                    entry.arguments?.getInt("episodeId") ?: 0,
+                    onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) },
+                    watchedOverride = episodeWatched,
+                    onWatchedChange = { watched ->
+                        episodeWatched = watched
+                        val preferences = context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
+                        val ids = preferences.getStringSet("watched_episode_ids", emptySet()).orEmpty().toMutableSet()
+                        if (watched) ids.add(episodeId.toString()) else ids.remove(episodeId.toString())
+                        preferences.edit().putStringSet("watched_episode_ids", ids).apply()
+                    }
+                )
             }
             composable(AppRoutes.FAVOURITES) { FavouritesScreen() }
             composable(AppRoutes.SETTINGS) { SettingsScreen() }
