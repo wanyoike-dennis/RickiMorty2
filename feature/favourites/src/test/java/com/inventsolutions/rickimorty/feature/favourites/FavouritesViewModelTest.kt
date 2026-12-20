@@ -5,7 +5,6 @@ import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
-import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
