@@ -1,6 +1,7 @@
 package com.inventsolutions.rickimorty.feature.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,7 +109,7 @@ fun HomeScreen(
         }
 
         item {
-            PortalCard(modifier = Modifier.fillMaxWidth()) {
+            PortalCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onExploreEpisodes)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -137,16 +138,11 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Button(
-                        onClick = onExploreEpisodes,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.background
-                        )
-                    ) {
-                        Text("OPEN")
-                    }
+                    Text(
+                        "↗",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -191,6 +187,22 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
                 .fillMaxSize()
         )
 
+        // Keep the left copy readable while allowing the portal to remain visible behind it.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            Color(0xFF101225).copy(alpha = 0.62f),
+                            Color(0xFF101225).copy(alpha = 0.42f),
+                            Color(0xFF101225).copy(alpha = 0.12f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -212,7 +224,7 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
             }
 
             Column(
-                modifier = Modifier.fillMaxWidth(0.88f),
+                modifier = Modifier.fillMaxWidth(0.70f),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
@@ -224,8 +236,8 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
                 Text(
                     "Infinite dimensions. Unusual residents. Absolutely no responsible travel advice.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFFD0C9E5),
-                    maxLines = 3,
+                    color = Color(0xFFE0DAEF),
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis
                 )
                 Button(
@@ -234,9 +246,13 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
                         containerColor = Color(0xFFB7F36B),
                         contentColor = Color(0xFF10120D)
                     ),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
                 ) {
-                    Text("EXPLORE THE MULTIVERSE", fontWeight = FontWeight.Black)
+                    Text(
+                        "EXPLORE THE MULTIVERSE",
+                        fontWeight = FontWeight.Black,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
 
@@ -252,8 +268,9 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
 @Composable
 private fun PortalArtwork(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
-        val center = Offset(size.width * 0.78f, size.height * 0.43f)
-        val radius = size.minDimension * 0.29f
+        // Shift the portal toward the lower-right so it no longer competes with the copy.
+        val center = Offset(size.width * 0.94f, size.height * 0.72f)
+        val radius = size.minDimension * 0.24f
 
         val stars = listOf(
             Offset(0.58f, 0.12f), Offset(0.91f, 0.16f), Offset(0.48f, 0.31f),
@@ -271,8 +288,8 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0xFFB7F36B).copy(alpha = 0.42f),
-                    Color(0xFF69E6C1).copy(alpha = 0.18f),
+                    Color(0xFFB7F36B).copy(alpha = 0.28f),
+                    Color(0xFF69E6C1).copy(alpha = 0.10f),
                     Color.Transparent
                 ),
                 center = center,
@@ -282,20 +299,24 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
             center = center
         )
         drawCircle(
-            color = Color(0xFFB7F36B).copy(alpha = 0.9f),
+            color = Color(0xFFB7F36B).copy(alpha = 0.68f),
             radius = radius,
             center = center,
-            style = Stroke(width = 7.dp.toPx())
+            style = Stroke(width = 6.dp.toPx())
         )
         drawCircle(
-            color = Color(0xFF69E6C1).copy(alpha = 0.78f),
+            color = Color(0xFF69E6C1).copy(alpha = 0.58f),
             radius = radius * 0.82f,
             center = center,
             style = Stroke(width = 2.dp.toPx())
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0xFFB7F36B), Color(0xFF1D8F7B), Color(0xFF10152C)),
+                colors = listOf(
+                    Color(0xFFB7F36B).copy(alpha = 0.88f),
+                    Color(0xFF1D8F7B).copy(alpha = 0.82f),
+                    Color(0xFF10152C)
+                ),
                 center = center,
                 radius = radius * 0.82f
             ),
@@ -303,13 +324,13 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
             center = center
         )
         drawCircle(
-            color = Color(0xFFE2FFB8).copy(alpha = 0.65f),
+            color = Color(0xFFE2FFB8).copy(alpha = 0.48f),
             radius = radius * 0.96f,
             center = center,
             style = Stroke(width = 1.dp.toPx())
         )
         drawLine(
-            color = Color(0xFFB58CFF).copy(alpha = 0.7f),
+            color = Color(0xFFB58CFF).copy(alpha = 0.55f),
             start = Offset(center.x - radius * 1.45f, center.y + radius * 1.15f),
             end = Offset(center.x + radius * 1.35f, center.y - radius * 1.1f),
             strokeWidth = 1.dp.toPx(),
@@ -328,7 +349,7 @@ private fun LaunchCard(
     accent: Color,
     onClick: () -> Unit
 ) {
-    PortalCard(modifier = modifier) {
+    PortalCard(modifier = modifier.clickable(onClick = onClick)) {
         Text(
             "$index  /  FIELD GUIDE",
             style = MaterialTheme.typography.labelLarge,
@@ -354,15 +375,15 @@ private fun LaunchCard(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = onClick,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accent,
-                contentColor = MaterialTheme.colorScheme.background
-            ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
         ) {
-            Text("EXPLORE")
+            Text(
+                "↗",
+                style = MaterialTheme.typography.titleLarge,
+                color = accent.copy(alpha = 0.78f)
+            )
         }
     }
 }
