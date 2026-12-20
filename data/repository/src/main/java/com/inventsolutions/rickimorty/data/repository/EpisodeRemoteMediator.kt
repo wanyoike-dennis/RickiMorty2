@@ -11,7 +11,6 @@ import com.inventsolutions.rickimorty.core.database.entity.CachedPageKeyEntity
 import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
 import com.inventsolutions.rickimorty.core.database.entity.EpisodeQueryEntity
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
-import com.inventsolutions.rickimorty.domain.model.Episode
 import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
 import retrofit2.HttpException
 import java.io.IOException
