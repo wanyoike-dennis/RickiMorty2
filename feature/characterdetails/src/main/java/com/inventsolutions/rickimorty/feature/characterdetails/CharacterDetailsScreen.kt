@@ -42,6 +42,7 @@ fun CharacterDetailsScreen(
     onShare: (String) -> Unit = {},
     onLocationClick: (Int) -> Unit = {},
     onEpisodeClick: (Int) -> Unit = {},
+    onRelatedCharacterClick: (Int) -> Unit = {},
     viewModel: CharacterDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -63,7 +64,7 @@ fun CharacterDetailsScreen(
         }
         is CharacterDetailsUiState.Success -> CharacterDetailsContent(
             current.character, isSaved, viewModel::toggleSaved, current.isOfflineSnapshot,
-            onBack, { onShare(current.character.name) }, onLocationClick, onEpisodeClick
+            onBack, { onShare(current.character.name) }, onLocationClick, onEpisodeClick, onRelatedCharacterClick
         )
     }
 }
@@ -77,7 +78,8 @@ private fun CharacterDetailsContent(
     onBack: () -> Unit,
     onShare: () -> Unit,
     onLocationClick: (Int) -> Unit,
-    onEpisodeClick: (Int) -> Unit
+    onEpisodeClick: (Int) -> Unit,
+    onRelatedCharacterClick: (Int) -> Unit
 ) {
     val statusColor = when (character.status.lowercase()) {
         "alive" -> Color(0xFFB7F36B)
@@ -165,11 +167,42 @@ private fun CharacterDetailsContent(
                     LocationCoordinate("Origin dimension", character.originName, character.originId, onLocationClick)
                     LocationCoordinate("Last detected location", character.locationName, character.locationId, onLocationClick)
                 }
+                if (character.sameLocationCharacters.isNotEmpty()) {
+                    DetailSection("Others at ${character.locationName}", "03 / SAME LOCATION") {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberHorizontalScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            character.sameLocationCharacters.forEach { resident ->
+                                Column(
+                                    Modifier.width(104.dp).clip(RoundedCornerShape(16.dp))
+                                        .clickable { onRelatedCharacterClick(resident.id) }
+                                        .padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    AsyncImage(
+                                        model = resident.imageUrl,
+                                        contentDescription = resident.name,
+                                        modifier = Modifier.size(88.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Text(resident.name, style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    Text(resident.status, style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (character.isPartial) {
                     Text("Some episode records could not be refreshed. The details shown may be incomplete.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                DetailSection("${character.episodeAppearances.size} episodes", "03 / RECORDED APPEARANCES") {
+                DetailSection("${character.episodeAppearances.size} episodes", "04 / RECORDED APPEARANCES") {
                     if (character.episodeAppearances.isEmpty()) {
                         Text(if (isOfflineSnapshot) "Episode records are not stored in the offline snapshot." else "No episode records available.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
