@@ -2,7 +2,7 @@ package com.inventsolutions.rickimorty.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.MovieCreation
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,6 +25,6 @@ val topLevelDestinations = listOf(
     TopLevelDestination(AppRoutes.HOME, "Home", Icons.Outlined.Home),
     TopLevelDestination(AppRoutes.CHARACTERS, "Characters", Icons.Outlined.Search),
     TopLevelDestination(AppRoutes.LOCATIONS, "Locations", Icons.Outlined.Public),
-    TopLevelDestination(AppRoutes.EPISODES, "Episodes", Icons.Outlined.PlayArrow),
+    TopLevelDestination(AppRoutes.EPISODES, "Episodes", Icons.Outlined.MovieCreation),
     TopLevelDestination(AppRoutes.FAVOURITES, "Saved", Icons.Outlined.FavoriteBorder)
 )
