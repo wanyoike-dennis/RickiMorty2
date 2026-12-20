@@ -77,6 +77,13 @@ class LocationsViewModel @Inject constructor(
         _filters.value = LocationFilters()
     }
 
+    fun clearRefinements() {
+        filterJob?.cancel()
+        _typeText.value = ""
+        _dimensionText.value = ""
+        _filters.value = LocationFilters(name = _searchText.value)
+    }
+
     private fun scheduleFilterUpdate() {
         filterJob?.cancel()
         filterJob = viewModelScope.launch {
