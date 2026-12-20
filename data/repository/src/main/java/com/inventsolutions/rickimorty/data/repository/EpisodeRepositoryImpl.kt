@@ -3,6 +3,7 @@ package com.inventsolutions.rickimorty.data.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.map
 import androidx.paging.ExperimentalPagingApi
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
