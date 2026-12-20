@@ -3,7 +3,9 @@ package com.inventsolutions.rickimorty.data.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.ExperimentalPagingApi
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
+import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
 import com.inventsolutions.rickimorty.data.mapper.toDomain
 import com.inventsolutions.rickimorty.data.mapper.toEpisodeCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
@@ -22,13 +24,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import androidx.paging.ExperimentalPagingApi
 import javax.inject.Inject
 
 class EpisodeRepositoryImpl @Inject constructor(
     private val api: RickAndMortyApi,
     private val json: Json,
-    database: RickiMortyDatabase
+    private val database: RickiMortyDatabase
 ) : EpisodeRepository {
     @OptIn(ExperimentalPagingApi::class)
     override fun getEpisodes(filters: EpisodeFilters): Flow<PagingData<Episode>> =
