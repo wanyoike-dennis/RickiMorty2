@@ -69,7 +69,7 @@ fun EpisodesScreen(
         if (episodeId in watchedIds) watchedIds.remove(episodeId) else watchedIds.add(episodeId)
         context.getSharedPreferences("episode_progress", android.content.Context.MODE_PRIVATE)
             .edit()
-            .putStringSet("watched_episode_ids", watchedIds.map(Int::toString).toSet())
+            .putStringSet("watched_episode_ids", watchedIds.map { it.toString() }.toSet())
             .apply()
     }
 
