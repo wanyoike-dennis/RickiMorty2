@@ -1,4 +1,5 @@
 package com.inventsolutions.rickimorty.feature.episodes
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -8,25 +9,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFeature
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
@@ -35,77 +32,141 @@ import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
 import com.inventsolutions.rickimorty.core.designsystem.component.PortalSearchField
-private val seasons = listOf(null to "All", "S01" to "Season 1", "S02" to "Season 2",
-    "S03" to "Season 3", "S04" to "Season 4", "S05" to "Season 5")
+
+private val seasons = listOf(
+    null to "All",
+    "S01" to "Season 1",
+    "S02" to "Season 2",
+    "S03" to "Season 3",
+    "S04" to "Season 4",
+    "S05" to "Season 5"
+)
+
+private val seasonEpisodeTotals = mapOf(
+    "S01" to 11, "S02" to 10, "S03" to 10, "S04" to 10, "S05" to 10
+)
+
 @Composable
-fun EpisodesScreen(modifier: Modifier = Modifier, onEpisodeClick: (Int) -> Unit = {},
-    viewModel: EpisodesViewModel = hiltViewModel()) {
+fun EpisodesScreen(
+    modifier: Modifier = Modifier,
+    onEpisodeClick: (Int) -> Unit = {},
+    viewModel: EpisodesViewModel = hiltViewModel()
+) {
     val filters by viewModel.filters.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val episodes = viewModel.episodes.collectAsLazyPagingItems()
-    LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 158.dp),
+
+    LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = Color.Transparent) {
-                Column(Modifier.background(Brush.linearGradient(listOf(Color(0xFF3A2549), Color(0xFF20223E), Color(0xFF173A3D))))
-                    .padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("CLASSIFIED TRANSMISSIONS  /  003", style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFFFD166), fontWeight = FontWeight.Bold)
-                    Text("THE STORY SO FAR.", style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFFF6F2FF), fontWeight = FontWeight.Black)
-                    Text("Every experiment, disaster and adventure in the archive.",
-                        style = MaterialTheme.typography.bodyLarge, color = Color(0xFFD0C9E5))
-                    Text("ARCHIVE CONNECTION  •  LIVE", style = MaterialTheme.typography.labelSmall, color = Color(0xFF69E6C1))
-                }
-            }
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        item {
+            PortalSearchField(
+                searchText,
+                viewModel::updateSearch,
+                placeholder = "Search episodes by title"
+            )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            PortalSearchField(searchText, viewModel::updateSearch, placeholder = "Search episodes by title")
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("SEASON INDEX", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    seasons.forEach { (code, label) ->
-                        val selected = filters.seasonCode == code
-                        FilterChip(selected, onClick = { viewModel.updateSeason(code) }, label = { Text(label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                                selectedLabelColor = MaterialTheme.colorScheme.primary))
-                    }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                seasons.forEach { (code, label) ->
+                    val selected = filters.seasonCode == code
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.updateSeason(code) },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                            selectedLabelColor = MaterialTheme.colorScheme.primary
+                        )
+                    )
                 }
             }
         }
         when {
             episodes.loadState.refresh is LoadState.Loading && episodes.itemCount == 0 ->
-                item(span = { GridItemSpan(maxLineSpan) }) { LoadingState("Decoding transmissions…", Modifier.padding(top = 42.dp)) }
+                item { LoadingState("Loading episode archive…", Modifier.padding(top = 42.dp)) }
             episodes.loadState.refresh is LoadState.Error && episodes.itemCount == 0 ->
-                item(span = { GridItemSpan(maxLineSpan) }) { ErrorState(
-                    "The episode archive is out of reach. Check your connection and try again.",
-                    episodes::retry, Modifier.padding(top = 32.dp)) }
+                item {
+                    ErrorState(
+                        "The episode archive is out of reach. Check your connection and try again.",
+                        episodes::retry,
+                        Modifier.padding(top = 32.dp)
+                    )
+                }
             episodes.itemCount == 0 && episodes.loadState.refresh is LoadState.NotLoading ->
-                item(span = { GridItemSpan(maxLineSpan) }) { EmptyState("No transmissions found",
-                    "Try another title or select a different season.", Icons.Outlined.PlayArrow, Modifier.padding(top = 36.dp)) }
+                item {
+                    EmptyState(
+                        "No episodes found",
+                        "Try another title or select a different season.",
+                        Icons.Outlined.Search,
+                        Modifier.padding(top = 36.dp)
+                    )
+                }
             else -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("DECODED TRANSMISSIONS", style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-                        Text("${episodes.itemCount} episodes loaded", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item {
+                    Text(
+                        "${episodes.itemCount} episodes",
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 3.dp),
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                items(
+                    count = episodes.itemCount,
+                    key = { index -> episodes[index]?.id ?: index }
+                ) { index ->
+                    val episode = episodes[index]
+                    if (episode != null) {
+                        val seasonCode = episode.code.substringBefore('E')
+                        val previousSeason = if (index > 0) episodes[index - 1]?.code?.substringBefore('E') else null
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (index == 0 || seasonCode != previousSeason) {
+                                SeasonHeader(seasonCode)
+                            }
+                            EpisodeCard(
+                                episode = episode,
+                                onClick = { onEpisodeClick(episode.id) }
+                            )
+                        }
                     }
                 }
-                items(episodes.itemCount, key = { index -> episodes[index]?.id ?: index }) { index ->
-                    episodes[index]?.let { episode -> EpisodeCard(episode, onClick = { onEpisodeClick(episode.id) }) }
+                if (episodes.loadState.append is LoadState.Loading) {
+                    item { LoadingState("Loading more episodes…", Modifier.padding(12.dp)) }
                 }
-                if (episodes.loadState.append is LoadState.Loading)
-                    item(span = { GridItemSpan(maxLineSpan) }) { LoadingState("Opening the next archive page…", Modifier.padding(12.dp)) }
-                if (episodes.loadState.append is LoadState.Error)
-                    item(span = { GridItemSpan(maxLineSpan) }) { ErrorState("More episodes couldn't be loaded.", episodes::retry, Modifier.padding(12.dp)) }
+                if (episodes.loadState.append is LoadState.Error) {
+                    item { ErrorState("More episodes couldn't be loaded.", episodes::retry, Modifier.padding(12.dp)) }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SeasonHeader(seasonCode: String) {
+    val seasonNumber = seasonCode.removePrefix("S").toIntOrNull()
+    val total = seasonEpisodeTotals[seasonCode]
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            seasonNumber?.let { "SEASON $it" } ?: seasonCode,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.ExtraBold
+        )
+        if (total != null) {
+            Text(
+                "$total episodes in archive",
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
