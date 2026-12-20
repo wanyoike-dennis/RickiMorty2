@@ -88,7 +88,9 @@ class CharacterRepositoryImpl @Inject constructor(
                 originName = character.origin.name,
                 locationName = character.location.name,
                 episodeAppearances = episodes,
-                isPartial = !hasCompleteEpisodes
+                isPartial = !hasCompleteEpisodes,
+                originId = character.origin.url.substringAfterLast('/').toIntOrNull(),
+                locationId = character.location.url.substringAfterLast('/').toIntOrNull()
             )
         } catch (cancellation: CancellationException) {
             throw cancellation

@@ -12,7 +12,9 @@ data class CharacterDetails(
     val locationName: String,
     val episodeAppearances: List<EpisodeAppearance>,
     val isOfflineSnapshot: Boolean = false,
-    val isPartial: Boolean = false
+    val isPartial: Boolean = false,
+    val originId: Int? = null,
+    val locationId: Int? = null
 )
 
 data class EpisodeAppearance(val id: Int, val name: String, val episodeCode: String, val airDate: String)

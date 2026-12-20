@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.Color
 private val DarkColors = darkColorScheme(
     primary = PortalGreen,
     onPrimary = Color(0xFF18210D),
-    secondary = PortalMint,
-    onSecondary = Color(0xFF06231D),
+    secondary = PortalViolet,
+    onSecondary = Color(0xFF171220),
     tertiary = PortalViolet,
     background = SpaceBackground,
     onBackground = SpaceText,
@@ -25,7 +25,7 @@ private val DarkColors = darkColorScheme(
 private val LightColors = lightColorScheme(
     primary = PortalGreenDeep,
     onPrimary = Color(0xFF14200A),
-    secondary = PortalMint,
+    secondary = PortalViolet,
     tertiary = PortalViolet
 )
 

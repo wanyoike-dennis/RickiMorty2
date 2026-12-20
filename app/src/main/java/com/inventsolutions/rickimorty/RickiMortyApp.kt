@@ -1,20 +1,24 @@
 package com.inventsolutions.rickimorty
+import android.content.Intent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -38,6 +42,7 @@ import com.inventsolutions.rickimorty.navigation.topLevelDestinations
 @Composable
 fun RickiMortyApp() {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.HOME
     val isCharacterDetails = currentRoute == AppRoutes.CHARACTER_DETAILS
@@ -53,19 +58,29 @@ fun RickiMortyApp() {
         AppRoutes.EPISODE_DETAILS -> "Episode details"
         AppRoutes.FAVOURITES -> "Your saved universe"
         AppRoutes.SETTINGS -> "Settings"
+        AppRoutes.HOME -> "Discover"
         else -> "RickiMorty 2.0"
     }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
-        TopAppBar(title = { Text(currentTitle, style = MaterialTheme.typography.titleLarge) },
-            navigationIcon = {
-                if (isDetailRoute) IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                }
-            }, actions = {
-                if (!isDetailRoute) IconButton(onClick = {
-                    navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
-                }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
-            })
+        if (!isCharacterDetails) {
+            TopAppBar(title = { Text(currentTitle, style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    if (isDetailRoute) IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                }, actions = {
+                    if (!isDetailRoute) {
+                        if (currentRoute != AppRoutes.CHARACTERS) {
+                            IconButton(onClick = {
+                                navController.navigate(AppRoutes.CHARACTERS) { launchSingleTop = true }
+                            }) { Icon(Icons.Outlined.Search, contentDescription = "Search") }
+                        }
+                        IconButton(onClick = {
+                            navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
+                        }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
+                    }
+                })
+        }
     }, bottomBar = {
         if (currentRoute != AppRoutes.SETTINGS && !isDetailRoute) NavigationBar {
             topLevelDestinations.forEach { destination ->
@@ -75,7 +90,14 @@ fun RickiMortyApp() {
                         launchSingleTop = true; restoreState = true
                     }
                 }, icon = { Icon(destination.icon, contentDescription = destination.label) },
-                    label = { Text(destination.label) })
+                    label = { Text(destination.label) },
+                    colors = NavigationBarItemDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ))
             }
         }
     }) { innerPadding ->
@@ -100,7 +122,19 @@ fun RickiMortyApp() {
             }
             composable(AppRoutes.CHARACTER_DETAILS,
                 arguments = listOf(navArgument("characterId") { type = NavType.IntType })) { entry ->
-                CharacterDetailsScreen(entry.arguments?.getInt("characterId") ?: 0)
+                CharacterDetailsScreen(
+                    characterId = entry.arguments?.getInt("characterId") ?: 0,
+                    onBack = { navController.popBackStack() },
+                    onShare = { characterName ->
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "Discover $characterName in RickiMorty 2.0.")
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, "Share character"))
+                    },
+                    onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) },
+                    onEpisodeClick = { id -> navController.navigate(AppRoutes.episodeDetails(id)) }
+                )
             }
             composable(AppRoutes.LOCATIONS) {
                 LocationsScreen(onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) })
