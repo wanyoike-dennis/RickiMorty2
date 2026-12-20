@@ -141,6 +141,9 @@ fun RickiMortyApp() {
                 EpisodeDetailsScreen(
                     entry.arguments?.getInt("episodeId") ?: 0,
                     onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) },
+                    onEpisodeNavigate = { id ->
+                        navController.navigate(AppRoutes.episodeDetails(id)) { launchSingleTop = true }
+                    },
                     watchedOverride = episodeWatched,
                     onWatchedChange = { watched ->
                         episodeWatched = watched
