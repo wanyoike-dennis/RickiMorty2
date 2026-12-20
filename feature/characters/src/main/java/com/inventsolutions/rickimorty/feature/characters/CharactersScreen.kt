@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
@@ -162,7 +163,7 @@ fun CharactersScreen(
                     )
                 }
             }
-            items(count = characters.itemCount, key = { index -> characters[index]?.id ?: index }) { index ->
+            items(count = characters.itemCount, key = characters.itemKey { it.id }) { index ->
                 characters[index]?.let { character ->
                     CharacterCard(
                         character = character,
