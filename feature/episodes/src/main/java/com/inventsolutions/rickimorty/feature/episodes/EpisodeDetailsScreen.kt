@@ -56,6 +56,7 @@ private const val WATCHED_IDS_KEY = "watched_episode_ids"
 fun EpisodeDetailsScreen(
     episodeId: Int,
     onCharacterClick: (Int) -> Unit,
+    onEpisodeNavigate: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     watchedOverride: Boolean? = null,
     onWatchedChange: ((Boolean) -> Unit)? = null,
@@ -115,11 +116,6 @@ fun EpisodeDetailsScreen(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                "Characters appearing in this episode",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                         Text(
                             "${episode.characters.size} total",
@@ -162,11 +158,45 @@ fun EpisodeDetailsScreen(
                         }
                     }
                 }
+
+                item {
+                    EpisodeNavigation(
+                        episodeId = episode.id,
+                        episodeCode = episode.code,
+                        onNavigate = onEpisodeNavigate
+                    )
+                }
             }
         }
     }
 }
 
+@Composable
+private fun EpisodeNavigation(episodeId: Int, episodeCode: String, onNavigate: (Int) -> Unit) {
+    val previousId = episodeId - 1
+    val nextId = episodeId + 1
+    val previousCode = episodeCodeForId(previousId)
+    val nextCode = episodeCodeForId(nextId)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        if (previousCode != null) Surface(onClick = { onNavigate(previousId) }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
+            Text("‹ $previousCode", Modifier.padding(horizontal = 14.dp, vertical = 11.dp), style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+        } else Box(Modifier.size(1.dp))
+        if (nextCode != null) Surface(onClick = { onNavigate(nextId) }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
+            Text("$nextCode ›", Modifier.padding(horizontal = 14.dp, vertical = 11.dp), style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+private fun episodeCodeForId(id: Int): String? {
+    val seasonLengths = listOf(11, 10, 10, 10, 10)
+    if (id < 1 || id > seasonLengths.sum()) return null
+    var remaining = id
+    seasonLengths.forEachIndexed { index, length ->
+        if (remaining <= length) return "S${(index + 1).toString().padStart(2, '0')}E${remaining.toString().padStart(2, '0')}"
+        remaining -= length
+    }
+    return null
+}
 @Composable
 private fun EpisodeHero(
     title: String,
@@ -216,21 +246,33 @@ private fun EpisodeHero(
                     }
                 }
             }
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onSurface,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(
+                    code,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
+                    color = colors.primary,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    airDate.ifBlank { "Air date unknown" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+            }
             HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                EpisodeStat("CODE", code, Modifier.weight(1f))
-                EpisodeStat("AIR DATE", airDate.ifBlank { "Unknown" }, Modifier.weight(1.35f))
                 EpisodeStat("CAST", characterCount.toString(), Modifier.weight(0.7f))
+                EpisodeStat("ARCHIVE", "RICK AND MORTY", Modifier.weight(1.3f))
             }
         }
     }
