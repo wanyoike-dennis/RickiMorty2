@@ -12,9 +12,9 @@ import com.inventsolutions.rickimorty.core.database.entity.LocationQueryEntity
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.LocationDto
-import com.inventsolutions.rickimorty.domain.model.Location
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -68,11 +68,18 @@ class LocationRemoteMediator(
                     dimension = null
                 )
                 endReached = response.info.next == null
+                matchingLocationsFound = response.results.any { it.matchesPartialFilters(filters) }
 
-                // Resolve up to three residents per location in one batched request per page.
+                // Reuse existing resident snapshots and only resolve previews for locations
+                // that match the active filters and have no cached previews yet.
+                val existing = locations.getByIds(response.results.map { it.id }).associateBy { it.id }
                 val previewIds = response.results
-                    .flatMap { it.residents.take(3).mapNotNull { url -> url.substringAfterLast('/').toIntOrNull() } }
+                    .asSequence()
+                    .filter { it.needsResidentPreview(filters, existing[it.id]) }
+                    .flatMap { it.residents.asSequence().take(3) }
+                    .mapNotNull { it.substringAfterLast('/').toIntOrNull() }
                     .distinct()
+                    .toList()
                 val previewCharacters = if (previewIds.isEmpty()) emptyMap() else try {
                     val previewResponse = api.getCharactersByIds(previewIds.joinToString(","))
                     val previewDtos = when (previewResponse) {
@@ -92,7 +99,6 @@ class LocationRemoteMediator(
                         keys.clear(queryKey)
                         queryCache.clear(queryKey)
                     }
-                    val existing = locations.getByIds(response.results.map { it.id }).associateBy { it.id }
                     val now = System.currentTimeMillis()
                     val entities = response.results.map { dto ->
                         val cached = existing[dto.id]
@@ -126,11 +132,12 @@ class LocationRemoteMediator(
                     })
                 }
 
-                matchingLocationsFound = response.results.any { it.matchesPartialFilters(filters) }
                 if (!endReached && !matchingLocationsFound && loadType != LoadType.PREPEND) page++
             } while (loadType != LoadType.PREPEND && !endReached && !matchingLocationsFound)
 
             MediatorResult.Success(endReached || loadType == LoadType.PREPEND)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (exception: HttpException) {
             if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
                 database.withTransaction { keys.clear(queryKey); queryCache.clear(queryKey) }
@@ -143,6 +150,15 @@ class LocationRemoteMediator(
         }
     }
 }
+
+internal fun LocationDto.needsResidentPreview(
+    filters: LocationFilters,
+    cached: LocationEntity?
+): Boolean =
+    matchesPartialFilters(filters) &&
+        residents.isNotEmpty() &&
+        cached?.residentSnapshotsJson.isNullOrBlank().not() &&
+        cached?.residentSnapshotsJson == "[]"
 
 internal fun LocationDto.matchesPartialFilters(filters: LocationFilters): Boolean {
     // Copy cross-module properties into local vals so Kotlin can safely smart-cast them.
