@@ -132,12 +132,12 @@ fun HomeScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "03  /  CLASSIFIED ARCHIVE",
+                            "03  /  EPISODE ARCHIVE",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text("Episode archive", style = MaterialTheme.typography.titleLarge)
+                        Text("Episode Archive", style = MaterialTheme.typography.titleLarge)
                         Text(
                             "Every experiment, disaster and adventure.",
                             style = MaterialTheme.typography.bodyMedium,
@@ -161,7 +161,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    "UNOFFICIAL FAN EXPERIENCE  •  DATA VIA THE RICK AND MORTY API",
+                    "RICKIMORTY 2.0  •  UNOFFICIAL FAN EXPERIENCE",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -180,9 +180,9 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
             .background(
                 Brush.linearGradient(
                     listOf(
-                        Color(0xFF211A3D),
-                        Color(0xFF15132B),
-                        Color(0xFF102B31)
+                        Color(0xFF141220),
+                        Color(0xFF11101B),
+                        Color(0xFF0F1B17)
                     )
                 )
             )
@@ -200,9 +200,9 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            Color(0xFF101225).copy(alpha = 0.62f),
-                            Color(0xFF101225).copy(alpha = 0.42f),
-                            Color(0xFF101225).copy(alpha = 0.12f),
+                            Color(0xFF0B0A12).copy(alpha = 0.72f),
+                            Color(0xFF0B0A12).copy(alpha = 0.48f),
+                            Color(0xFF0B0A12).copy(alpha = 0.16f),
                             Color.Transparent
                         )
                     )
@@ -242,7 +242,7 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
                 Text(
                     "Infinite dimensions. Unusual residents. Absolutely no responsible travel advice.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFFE0DAEF),
+                    color = Color(0xFFD4D0DF),
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -265,7 +265,7 @@ private fun HeroPortal(onExploreCharacters: () -> Unit) {
             Text(
                 "CAUTION: PORTAL FLUID NOT INCLUDED",
                 style = MaterialTheme.typography.labelLarge,
-                color = Color(0xFFFFD166)
+                color = Color(0xFFB7F36B)
             )
         }
     }
@@ -295,7 +295,7 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
             brush = Brush.radialGradient(
                 colors = listOf(
                     Color(0xFFB7F36B).copy(alpha = 0.28f),
-                    Color(0xFF69E6C1).copy(alpha = 0.10f),
+                    Color(0xFF79C943).copy(alpha = 0.10f),
                     Color.Transparent
                 ),
                 center = center,
@@ -311,7 +311,7 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
             style = Stroke(width = 6.dp.toPx())
         )
         drawCircle(
-            color = Color(0xFF69E6C1).copy(alpha = 0.58f),
+            color = Color(0xFF79C943).copy(alpha = 0.48f),
             radius = radius * 0.82f,
             center = center,
             style = Stroke(width = 2.dp.toPx())
@@ -320,7 +320,7 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
             brush = Brush.radialGradient(
                 colors = listOf(
                     Color(0xFFB7F36B).copy(alpha = 0.88f),
-                    Color(0xFF1D8F7B).copy(alpha = 0.82f),
+                    Color(0xFF245A32).copy(alpha = 0.82f),
                     Color(0xFF10152C)
                 ),
                 center = center,
@@ -330,13 +330,13 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
             center = center
         )
         drawCircle(
-            color = Color(0xFFE2FFB8).copy(alpha = 0.48f),
+            color = Color(0xFFE2FFB8).copy(alpha = 0.32f),
             radius = radius * 0.96f,
             center = center,
             style = Stroke(width = 1.dp.toPx())
         )
         drawLine(
-            color = Color(0xFFB58CFF).copy(alpha = 0.55f),
+            color = Color(0xFFB7F36B).copy(alpha = 0.28f),
             start = Offset(center.x - radius * 1.45f, center.y + radius * 1.15f),
             end = Offset(center.x + radius * 1.35f, center.y - radius * 1.1f),
             strokeWidth = 1.dp.toPx(),
@@ -357,7 +357,7 @@ private fun LaunchCard(
 ) {
     PortalCard(modifier = modifier.clickable(onClick = onClick)) {
         Text(
-            "$index  /  FIELD GUIDE",
+            when (index) { "01" -> "01  /  PEOPLE INDEX"; "02" -> "02  /  DIMENSION ATLAS"; else -> "$index  /  FIELD GUIDE" },
             style = MaterialTheme.typography.labelLarge,
             color = accent
         )
