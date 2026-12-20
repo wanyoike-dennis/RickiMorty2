@@ -70,7 +70,7 @@ fun RickiMortyApp() {
                     }
                 }, actions = {
                     if (!isDetailRoute) {
-                        if (currentRoute != AppRoutes.CHARACTERS) {
+                        if (currentRoute != AppRoutes.CHARACTERS && currentRoute != AppRoutes.LOCATIONS) {
                             IconButton(onClick = {
                                 navController.navigate(AppRoutes.CHARACTERS) { launchSingleTop = true }
                             }) { Icon(Icons.Outlined.Search, contentDescription = "Search") }

@@ -36,7 +36,7 @@ class LocationRepositoryImpl @Inject constructor(
     override fun getLocations(filters: LocationFilters): Flow<PagingData<Location>> =
         Pager(
             config = PagingConfig(pageSize = NETWORK_PAGE_SIZE, initialLoadSize = NETWORK_PAGE_SIZE, enablePlaceholders = false),
-            remoteMediator = LocationRemoteMediator(api, database, filters),
+            remoteMediator = LocationRemoteMediator(api, database, filters, json),
             pagingSourceFactory = {
                 val queryKey = listOf("location", filters.name.trim().lowercase(), filters.type.orEmpty().trim().lowercase(), filters.dimension.orEmpty().trim().lowercase()).joinToString("|")
                 database.locationDao().pagingSource(
@@ -100,14 +100,22 @@ class LocationRepositoryImpl @Inject constructor(
                     type = cached.type,
                     dimension = cached.dimension,
                     residents = residents.map { it.toResidentCharacter() },
-                    isOfflineSnapshot = true
+                    isOfflineSnapshot = true,
+                    isPartial = residents.size < cached.residentCount
                 )
             }
             throw exception
         }
     }
 
-    private fun LocationEntity.toDomain() = Location(id, name, type, dimension, residentCount)
+    private fun LocationEntity.toDomain(): Location {
+        val previews = runCatching {
+            json.decodeFromString<List<CharacterDto>>(residentSnapshotsJson)
+                .map { it.toResidentCharacter() }
+                .take(3)
+        }.getOrDefault(emptyList())
+        return Location(id, name, type, dimension, residentCount, previews)
+    }
 
     private companion object {
         const val NETWORK_PAGE_SIZE = 20
