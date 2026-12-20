@@ -82,15 +82,18 @@ fun CharacterCard(
                             )
                         )
                 )
-                IconButton(
-                    onClick = onFavoriteClick,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(3.dp)
+                Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xE6090817)
                 ) {
-                    Icon(
-                        imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (isSaved) "Remove ${character.name} from saved" else "Save ${character.name}",
-                        tint = if (isSaved) Color(0xFFFF9BCB) else Color.White
-                    )
+                    IconButton(onClick = onFavoriteClick) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (isSaved) "Remove ${character.name} from saved" else "Save ${character.name}",
+                            tint = if (isSaved) Color(0xFFFF9BCB) else Color.White
+                        )
+                    }
                 }
                 Surface(
                     modifier = Modifier
@@ -118,15 +121,6 @@ fun CharacterCard(
                         )
                     }
                 }
-                Text(
-                    "#${character.id.toString().padStart(3, '0')}",
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFE8E0FF),
-                    fontWeight = FontWeight.Bold
-                )
             }
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -147,6 +141,12 @@ fun CharacterCard(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "#${character.id.toString().padStart(3, '0')}  ·  ${character.species.uppercase()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
                 )
                 Text(
                     character.locationName,
