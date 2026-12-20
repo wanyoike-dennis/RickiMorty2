@@ -5,6 +5,7 @@ import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -28,6 +29,7 @@ class FavouritesViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val observeSavedItems = mockk<ObserveSavedItemsUseCase>()
     private val removeSavedItem = mockk<RemoveSavedItemUseCase>(relaxed = true)
+    private val saveItem = mockk<SaveItemUseCase>(relaxed = true)
     private val saveItem = mockk<SaveItemUseCase>(relaxed = true)
     private lateinit var viewModel: FavouritesViewModel
 
