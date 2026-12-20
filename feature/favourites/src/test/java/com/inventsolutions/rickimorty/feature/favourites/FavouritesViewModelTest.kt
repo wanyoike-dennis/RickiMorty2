@@ -4,6 +4,7 @@ import com.inventsolutions.rickimorty.domain.model.SavedItem
 import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.ObserveSavedItemsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -27,6 +28,7 @@ class FavouritesViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val observeSavedItems = mockk<ObserveSavedItemsUseCase>()
     private val removeSavedItem = mockk<RemoveSavedItemUseCase>(relaxed = true)
+    private val saveItem = mockk<SaveItemUseCase>(relaxed = true)
     private lateinit var viewModel: FavouritesViewModel
 
     @Before
@@ -38,7 +40,7 @@ class FavouritesViewModelTest {
                 SavedItem(2, SavedItemType.CHARACTER, "Morty Smith", "morty.png", "Alive · Human", "Earth", 2L)
             )
         )
-        viewModel = FavouritesViewModel(observeSavedItems, removeSavedItem)
+        viewModel = FavouritesViewModel(observeSavedItems, removeSavedItem, saveItem)
     }
 
     @After
@@ -56,6 +58,14 @@ class FavouritesViewModelTest {
 
         assertEquals(listOf("Morty Smith"), viewModel.savedItems.value.map(SavedItem::title))
         collectionJob.cancel()
+    }
+
+    @Test
+    fun `undo restores the removed saved item`() = runTest(dispatcher) {
+        val item = SavedItem(3, SavedItemType.LOCATION, "Citadel", "", "Space station", "Unknown", 3L)
+        viewModel.restore(item)
+        advanceUntilIdle()
+        coVerify { saveItem(item) }
     }
 
     @Test
