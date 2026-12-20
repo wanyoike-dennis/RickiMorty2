@@ -39,27 +39,62 @@ fun HomeDiscoverySection(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        PortalCard {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("PORTAL RANDOMIZER", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary)
-                SectionHeader("Surprise me", "Let the multiverse choose your next discovery.")
+        PortalCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            "PORTAL RANDOMIZER",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                        Text("Surprise me", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Let the multiverse choose your next discovery.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    when (randomState) {
+                        RandomDiscoveryState.Idle -> Button(onClick = onDiscoverRandom) {
+                            Text("SURPRISE ME")
+                        }
+                        RandomDiscoveryState.Loading -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text("Scanning…", style = MaterialTheme.typography.labelMedium)
+                        }
+                        is RandomDiscoveryState.Error -> Button(onClick = onRetryRandom) {
+                            Text("RETRY")
+                        }
+                        is RandomDiscoveryState.Success -> Button(onClick = onDiscoverRandom) {
+                            Text("ROLL AGAIN")
+                        }
+                    }
+                }
+
                 when (val state = randomState) {
-                    RandomDiscoveryState.Idle -> Button(onClick = onDiscoverRandom) { Text("OPEN A RANDOM PORTAL") }
-                    RandomDiscoveryState.Loading -> Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                        Text("Scanning dimensions…")
+                    is RandomDiscoveryState.Error -> Text(
+                        state.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    is RandomDiscoveryState.Success -> RandomDiscoveryCard(state.item) {
+                        onDiscoveryClick(state.item.type, state.item.id)
                     }
-                    is RandomDiscoveryState.Error -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(state.message, color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = onRetryRandom) { Text("TRY AGAIN") }
-                    }
-                    is RandomDiscoveryState.Success -> {
-                        RandomDiscoveryCard(state.item) { onDiscoveryClick(state.item.type, state.item.id) }
-                        Button(onClick = onDiscoverRandom) { Text("ROLL AGAIN") }
-                    }
+                    RandomDiscoveryState.Idle, RandomDiscoveryState.Loading -> Unit
                 }
             }
         }
