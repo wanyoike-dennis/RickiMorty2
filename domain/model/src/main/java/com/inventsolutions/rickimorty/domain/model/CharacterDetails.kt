@@ -14,7 +14,8 @@ data class CharacterDetails(
     val isOfflineSnapshot: Boolean = false,
     val isPartial: Boolean = false,
     val originId: Int? = null,
-    val locationId: Int? = null
+    val locationId: Int? = null,
+    val sameLocationCharacters: List<ResidentCharacter> = emptyList()
 )
 
 data class EpisodeAppearance(val id: Int, val name: String, val episodeCode: String, val airDate: String)
