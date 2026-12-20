@@ -1,6 +1,7 @@
 package com.inventsolutions.rickimorty.feature.characters
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,14 +16,23 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,6 +48,7 @@ import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
 import com.inventsolutions.rickimorty.core.designsystem.component.PortalSearchField
 import com.inventsolutions.rickimorty.domain.model.CharacterFilters
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CharactersScreen(
     modifier: Modifier = Modifier,
@@ -48,6 +59,8 @@ fun CharactersScreen(
     val searchText by viewModel.searchText.collectAsState()
     val characters = viewModel.characters.collectAsLazyPagingItems()
     val savedCharacterIds by viewModel.savedCharacterIds.collectAsState()
+    var showFilters by remember { mutableStateOf(false) }
+    val activeCriteriaCount = listOf(filters.status, filters.species, filters.gender).count { it != null }
     val activeFilterCount = listOf(
         searchText.isNotBlank(),
         filters.status != null,
@@ -64,25 +77,44 @@ fun CharactersScreen(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }) { ExplorerHeader() }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            ExplorerHeader()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f)) {
+                    PortalSearchField(
+                        value = searchText,
+                        onValueChange = viewModel::updateSearch,
+                        placeholder = "Find a life-form by name",
+                        label = "Search characters"
+                    )
+                }
+                Surface(
+                    modifier = Modifier.clickable { showFilters = true },
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 15.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(Icons.Outlined.FilterList, contentDescription = "Open filters")
+                        Text("Filter", style = MaterialTheme.typography.labelLarge)
+                        if (activeCriteriaCount > 0) Badge { Text(activeCriteriaCount.toString()) }
+                    }
+                }
+            }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            PortalSearchField(
-                value = searchText,
-                onValueChange = viewModel::updateSearch,
-                placeholder = "Find a life-form by name",
-                label = "Search characters"
-            )
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            FilterPanel(
+            QuickFilterRow(
                 filters = filters,
-                onStatusSelected = { viewModel.updateStatus(it) },
-                onSpeciesSelected = { viewModel.updateSpecies(it) },
-                onGenderSelected = { viewModel.updateGender(it) },
-                activeFilterCount = activeFilterCount,
-                onClear = viewModel::clearFilters
+                onStatusSelected = viewModel::updateStatus,
+                onSpeciesSelected = viewModel::updateSpecies,
+                onMore = { showFilters = true }
             )
         }
 
@@ -156,6 +188,40 @@ fun CharactersScreen(
             }
         }
     }
+
+    if (showFilters) {
+        ModalBottomSheet(
+            onDismissRequest = { showFilters = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text("Filter characters", style = MaterialTheme.typography.titleLarge)
+                    if (activeCriteriaCount > 0 || searchText.isNotBlank()) {
+                        androidx.compose.material3.TextButton(onClick = viewModel::clearFilters) {
+                            Text("Clear all")
+                        }
+                    }
+                }
+                FilterRow("STATUS", listOf("Alive", "Dead", "Unknown"), filters.status.orEmpty()) {
+                    viewModel.updateStatus(it.takeUnless { value -> value.isBlank() })
+                }
+                FilterRow("SPECIES", listOf("Human", "Alien"), filters.species.orEmpty()) {
+                    viewModel.updateSpecies(it.takeUnless { value -> value.isBlank() })
+                }
+                FilterRow("GENDER", listOf("Female", "Male", "Genderless", "Unknown"), filters.gender.orEmpty()) {
+                    viewModel.updateGender(it.takeUnless { value -> value.isBlank() })
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -172,91 +238,53 @@ private fun ExplorerHeader() {
                         listOf(Color(0xFF282044), Color(0xFF192A3B), Color(0xFF12352F))
                     )
                 )
-                .padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
-                "INTERDIMENSIONAL FIELD GUIDE  /  001",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFFB7F36B),
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "WHO'S OUT THERE?",
-                style = MaterialTheme.typography.headlineMedium,
+                "CHARACTER ARCHIVE",
+                style = MaterialTheme.typography.titleMedium,
                 color = Color(0xFFF6F2FF),
-                fontWeight = FontWeight.Black
-            )
-            Text(
-                "Browse the strange, the familiar and everything in between.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFD0C9E5)
-            )
-            Text(
-                "CLASSIFICATION SYSTEM  •  ACTIVE",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF69E6C1),
                 fontWeight = FontWeight.Bold
+            )
+            Text(
+                "Explore the residents of the multiverse.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFD0C9E5)
             )
         }
     }
 }
 
 @Composable
-private fun FilterPanel(
+private fun QuickFilterRow(
     filters: CharacterFilters,
     onStatusSelected: (String?) -> Unit,
     onSpeciesSelected: (String?) -> Unit,
-    onGenderSelected: (String?) -> Unit,
-    activeFilterCount: Int,
-    onClear: () -> Unit
+    onMore: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-        )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                Text(
-                    "NARROW YOUR SEARCH",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
-                )
-                if (activeFilterCount > 0) {
-                    androidx.compose.material3.TextButton(onClick = onClear) {
-                        Text("Clear all ($activeFilterCount)")
+        listOf("Alive", "Dead", "Human", "Alien").forEach { option ->
+            val selected = when (option) {
+                "Alive", "Dead" -> filters.status.equals(option, true)
+                else -> filters.species.equals(option, true)
+            }
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    if (option == "Alive" || option == "Dead") {
+                        onStatusSelected(if (selected) null else option)
+                    } else {
+                        onSpeciesSelected(if (selected) null else option)
                     }
-                } else {
-                    Text(
-                        "FILTERS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-            }
-            FilterRow("STATUS", listOf("All", "Alive", "Dead", "Unknown"), filters.status ?: "All") {
-                onStatusSelected(it.takeUnless { value -> value == "All" })
-            }
-            FilterRow("SPECIES", listOf("All", "Human", "Alien"), filters.species ?: "All") {
-                onSpeciesSelected(it.takeUnless { value -> value == "All" })
-            }
-            FilterRow("GENDER", listOf("All", "Female", "Male", "Genderless", "Unknown"), filters.gender ?: "All") {
-                onGenderSelected(it.takeUnless { value -> value == "All" })
-            }
+                },
+                label = { Text(option) }
+            )
         }
+        FilterChip(selected = false, onClick = onMore, label = { Text("More") })
     }
 }
 
@@ -267,32 +295,17 @@ private fun FilterRow(
     selected: String,
     onSelected: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Bold
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { option ->
                 FilterChip(
                     selected = selected.equals(option, ignoreCase = true),
-                    onClick = { onSelected(option) },
-                    label = { Text(option, style = MaterialTheme.typography.labelMedium) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        selectedLabelColor = MaterialTheme.colorScheme.primary
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = selected.equals(option, ignoreCase = true),
-                        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                        selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
+                    onClick = { onSelected(if (selected.equals(option, true)) "" else option) },
+                    label = { Text(option) }
                 )
             }
         }
