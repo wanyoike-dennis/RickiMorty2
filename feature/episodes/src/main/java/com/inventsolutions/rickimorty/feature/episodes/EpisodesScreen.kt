@@ -21,10 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -53,28 +51,13 @@ private val seasonEpisodeTotals = mapOf(
 fun EpisodesScreen(
     modifier: Modifier = Modifier,
     onEpisodeClick: (Int) -> Unit = {},
+    watchedEpisodeIds: Set<Int>,
+    onWatchedToggle: (Int) -> Unit,
     viewModel: EpisodesViewModel = hiltViewModel()
 ) {
     val filters by viewModel.filters.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val episodes = viewModel.episodes.collectAsLazyPagingItems()
-    val context = LocalContext.current
-    val watchedIds = remember(context) {
-        val savedIds = context.getSharedPreferences("episode_progress", android.content.Context.MODE_PRIVATE)
-            .getStringSet("watched_episode_ids", emptySet())
-            .orEmpty()
-            .mapNotNull(String::toIntOrNull)
-        mutableStateListOf<Int>().apply { addAll(savedIds) }
-    }
-
-    fun toggleWatched(episodeId: Int) {
-        if (episodeId in watchedIds) watchedIds.remove(episodeId) else watchedIds.add(episodeId)
-        context.getSharedPreferences("episode_progress", android.content.Context.MODE_PRIVATE)
-            .edit()
-            .putStringSet("watched_episode_ids", watchedIds.map { it.toString() }.toSet())
-            .apply()
-    }
-
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
@@ -145,7 +128,7 @@ fun EpisodesScreen(
                         val seasonCode = episode.code.substringBefore('E')
                         val previousSeason = if (index > 0) episodes[index - 1]?.code?.substringBefore('E') else null
                         val seasonWatched = episodes.itemSnapshotList.items.count {
-                            it.code.substringBefore('E') == seasonCode && it.id in watchedIds
+                            it.code.substringBefore('E') == seasonCode && it.id in watchedEpisodeIds
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (index == 0 || seasonCode != previousSeason) {
@@ -153,8 +136,8 @@ fun EpisodesScreen(
                             }
                             EpisodeCard(
                                 episode = episode,
-                                watched = episode.id in watchedIds,
-                                onWatchedToggle = { toggleWatched(episode.id) },
+                                watched = episode.id in watchedEpisodeIds,
+                                onWatchedToggle = { onWatchedToggle(episode.id) },
                                 onClick = { onEpisodeClick(episode.id) }
                             )
                         }
