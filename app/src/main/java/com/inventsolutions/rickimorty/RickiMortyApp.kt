@@ -200,7 +200,8 @@ fun RickiMortyApp() {
                         context.startActivity(Intent.createChooser(sendIntent, "Share character"))
                     },
                     onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) },
-                    onEpisodeClick = { id -> navController.navigate(AppRoutes.episodeDetails(id)) }
+                    onEpisodeClick = { id -> navController.navigate(AppRoutes.episodeDetails(id)) },
+                    onRelatedCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) }
                 )
             }
             composable(AppRoutes.LOCATIONS) {
