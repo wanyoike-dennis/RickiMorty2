@@ -19,6 +19,7 @@ import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
 import com.inventsolutions.rickimorty.domain.repository.EpisodeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
