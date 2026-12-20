@@ -14,7 +14,6 @@ import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.LocationDto
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -157,8 +156,7 @@ internal fun LocationDto.needsResidentPreview(
 ): Boolean =
     matchesPartialFilters(filters) &&
         residents.isNotEmpty() &&
-        cached?.residentSnapshotsJson.isNullOrBlank().not() &&
-        cached?.residentSnapshotsJson == "[]"
+        cached?.residentSnapshotsJson.let { it.isNullOrBlank() || it == "[]" }
 
 internal fun LocationDto.matchesPartialFilters(filters: LocationFilters): Boolean {
     // Copy cross-module properties into local vals so Kotlin can safely smart-cast them.
