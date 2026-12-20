@@ -13,6 +13,7 @@ import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -23,12 +24,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CharacterDetailsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val coroutineErrors = mutableListOf<Throwable>()
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable -> coroutineErrors += throwable }
     private val getDetails = mockk<GetCharacterDetailsUseCase>()
     private val observeIsSaved = mockk<ObserveIsSavedUseCase>(relaxed = true)
     private val savedItemsRepository = mockk<SavedItemsRepository>()
@@ -36,7 +40,8 @@ class CharacterDetailsViewModelTest {
     private lateinit var viewModel: CharacterDetailsViewModel
 
     @Before fun setUp() {
-        Dispatchers.setMain(dispatcher)
+        coroutineErrors.clear()
+        Dispatchers.setMain(dispatcher + exceptionHandler)
         viewModel = CharacterDetailsViewModel(
             getDetails,
             observeIsSaved,
@@ -87,6 +92,10 @@ class CharacterDetailsViewModelTest {
         viewModel.load(2)
         advanceUntilIdle()
 
+        assertTrue(
+            "ViewModel coroutine failed: ${coroutineErrors.firstOrNull()?.stackTraceToString()}",
+            coroutineErrors.isEmpty()
+        )
         val state = viewModel.uiState.value as CharacterDetailsUiState.Success
         assertEquals(true, state.isOfflineSnapshot)
         assertEquals("Morty Smith", state.character.name)
