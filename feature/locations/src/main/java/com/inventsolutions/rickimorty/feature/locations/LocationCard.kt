@@ -1,5 +1,6 @@
 package com.inventsolutions.rickimorty.feature.locations
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.Public
@@ -24,9 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.core.designsystem.component.PortalCard
 import com.inventsolutions.rickimorty.domain.model.Location
 
@@ -46,8 +53,23 @@ fun LocationCard(
         type.contains("tv", ignoreCase = true) -> Icons.Outlined.Tv
         type.contains("resort", ignoreCase = true) || type.contains("hotel", ignoreCase = true) ->
             Icons.Outlined.Hotel
+        type.contains("dream", ignoreCase = true) || type.contains("fantasy", ignoreCase = true) ->
+            Icons.Outlined.Explore
         else -> Icons.Outlined.Public
     }
+    val locationTint = when {
+        type.contains("station", ignoreCase = true) || type.contains("spacecraft", ignoreCase = true) -> Color(0xFF8DB7FF)
+        type.contains("planet", ignoreCase = true) -> Color(0xFF79C9A5)
+        type.contains("microverse", ignoreCase = true) -> Color(0xFFBE9BFF)
+        type.contains("tv", ignoreCase = true) -> Color(0xFFFFC078)
+        type.contains("resort", ignoreCase = true) || type.contains("hotel", ignoreCase = true) -> Color(0xFFFFA3C7)
+        type.contains("dream", ignoreCase = true) || type.contains("fantasy", ignoreCase = true) -> Color(0xFFFFD27D)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val visibleDimension = location.dimension.takeIf {
+        it.isNotBlank() && !it.equals("unknown", ignoreCase = true)
+    }
+
     PortalCard(
         modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
     ) {
@@ -59,12 +81,12 @@ fun LocationCard(
             Surface(
                 modifier = Modifier.size(48.dp),
                 shape = RoundedCornerShape(15.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                color = locationTint.copy(alpha = 0.13f)
             ) {
                 Icon(
                     imageVector = locationIcon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = locationTint,
                     modifier = Modifier.padding(12.dp)
                 )
             }
@@ -79,8 +101,10 @@ fun LocationCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = listOf(location.type.ifBlank { "Unknown type" }, location.dimension.ifBlank { "Unknown dimension" })
-                        .joinToString(" · "),
+                    text = buildList {
+                        add(location.type.ifBlank { "Unknown type" })
+                        visibleDimension?.let(::add)
+                    }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -90,6 +114,24 @@ fun LocationCard(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
+            }
+            if (location.residentCount >= 10 && location.residentPreviews.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy((-9).dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    location.residentPreviews.take(3).forEach { resident ->
+                        AsyncImage(
+                            model = resident.imageUrl,
+                            contentDescription = resident.name,
+                            modifier = Modifier
+                                .size(29.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
             }
             IconButton(onClick = onFavoriteClick) {
                 Icon(
