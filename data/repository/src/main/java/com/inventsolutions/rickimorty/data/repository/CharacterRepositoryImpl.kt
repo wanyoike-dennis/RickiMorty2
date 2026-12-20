@@ -14,6 +14,7 @@ import com.inventsolutions.rickimorty.domain.model.Character
 import com.inventsolutions.rickimorty.domain.model.CharacterDetails
 import com.inventsolutions.rickimorty.domain.model.CharacterFilters
 import com.inventsolutions.rickimorty.domain.model.EpisodeAppearance
+import com.inventsolutions.rickimorty.domain.model.ResidentCharacter
 import com.inventsolutions.rickimorty.domain.repository.CharacterRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -77,8 +78,34 @@ class CharacterRepositoryImpl @Inject constructor(
             }
 
             val hasCompleteEpisodes = episodes.size == episodeIds.size
-            return CharacterDetails(
-                id = character.id,
+            val sameLocationCharacters = try {
+                val locationId = character.location.url.substringAfterLast('/').toIntOrNull()
+                if (locationId == null) emptyList() else {
+                    val location = api.getLocation(locationId)
+                    val residentIds = location.residents.mapNotNull { it.substringAfterLast('/').toIntOrNull() }
+                        .filterNot { it == character.id }
+                    if (residentIds.isEmpty()) emptyList() else {
+                        val response = api.getCharactersByIds(residentIds.joinToString(","))
+                        val residentJson = Json { ignoreUnknownKeys = true }
+                        val residentDtos = when (response) {
+                            is JsonArray -> response.map { residentJson.decodeFromJsonElement<com.inventsolutions.rickimorty.data.remote.dto.CharacterDto>(it) }
+                            is JsonObject -> listOf(residentJson.decodeFromJsonElement<com.inventsolutions.rickimorty.data.remote.dto.CharacterDto>(response))
+                            else -> emptyList()
+                        }
+                        val residentsById = residentDtos.associateBy { it.id }
+                        residentIds.mapNotNull { id ->
+                            residentsById[id]?.let { resident ->
+                                ResidentCharacter(resident.id, resident.name, resident.status, resident.species, resident.image)
+                            }
+                        }
+                    }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                emptyList()
+            }
+            return CharacterDetails(                id = character.id,
                 name = character.name,
                 status = character.status,
                 species = character.species,
@@ -90,7 +117,8 @@ class CharacterRepositoryImpl @Inject constructor(
                 episodeAppearances = episodes,
                 isPartial = !hasCompleteEpisodes,
                 originId = character.origin.url.substringAfterLast('/').toIntOrNull(),
-                locationId = character.location.url.substringAfterLast('/').toIntOrNull()
+                locationId = character.location.url.substringAfterLast('/').toIntOrNull(),
+                sameLocationCharacters = sameLocationCharacters
             )
         } catch (cancellation: CancellationException) {
             throw cancellation
