@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
 import com.inventsolutions.rickimorty.core.designsystem.component.LoadingState
@@ -137,7 +138,7 @@ fun EpisodesScreen(
                 }
                 items(
                     count = episodes.itemCount,
-                    key = { index -> episodes[index]?.id ?: index }
+                    key = episodes.itemKey { it.id }
                 ) { index ->
                     val episode = episodes[index]
                     if (episode != null) {
