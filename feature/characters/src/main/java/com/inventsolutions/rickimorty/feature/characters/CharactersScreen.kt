@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ fun CharactersScreen(
     val characters = viewModel.characters.collectAsLazyPagingItems()
     val savedCharacterIds by viewModel.savedCharacterIds.collectAsState()
     var showFilters by remember { mutableStateOf(false) }
+    var speciesQuery by remember { mutableStateOf("") }
     val activeCriteriaCount = listOf(filters.status, filters.species, filters.gender).count { it != null }
 
     LazyVerticalGrid(
@@ -154,7 +156,7 @@ fun CharactersScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "${characters.itemCount} loaded",
+                        "Showing ${characters.itemCount} of 826",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -207,8 +209,13 @@ fun CharactersScreen(
                 FilterRow("STATUS", listOf("Alive", "Dead", "Unknown"), filters.status.orEmpty()) {
                     viewModel.updateStatus(it.takeUnless { value -> value.isBlank() })
                 }
-                FilterRow("SPECIES", listOf("Human", "Alien"), filters.species.orEmpty()) {
-                    viewModel.updateSpecies(it.takeUnless { value -> value.isBlank() })
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("SPECIES", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(value = speciesQuery, onValueChange = { speciesQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search species") })
+                    val speciesOptions = listOf("Human", "Alien", "Humanoid", "Robot", "Mythological", "Cronenberg", "Animal", "Poopybutthole", "Unknown").filter { it.contains(speciesQuery, ignoreCase = true) }
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        speciesOptions.forEach { option -> FilterChip(selected = filters.species.equals(option, true), onClick = { viewModel.updateSpecies(if (filters.species.equals(option, true)) null else option) }, label = { Text(option) }) }
+                    }
                 }
                 FilterRow("GENDER", listOf("Female", "Male", "Genderless", "Unknown"), filters.gender.orEmpty()) {
                     viewModel.updateGender(it.takeUnless { value -> value.isBlank() })
