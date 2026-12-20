@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Hotel
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.core.designsystem.component.PortalCard
@@ -69,6 +71,12 @@ fun LocationCard(
     val visibleDimension = location.dimension.takeIf {
         it.isNotBlank() && !it.equals("unknown", ignoreCase = true)
     }
+    val residentLabel = if (location.residentCount == 1) "1 resident" else "${location.residentCount} residents"
+    val metadata = buildList {
+        add(location.type.ifBlank { "Unknown type" })
+        visibleDimension?.let(::add)
+        add(residentLabel)
+    }.joinToString(" · ")
 
     PortalCard(
         modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
@@ -76,7 +84,7 @@ fun LocationCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
                 modifier = Modifier.size(48.dp),
@@ -98,21 +106,16 @@ fun LocationCard(
                     text = location.name,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = buildList {
-                        add(location.type.ifBlank { "Unknown type" })
-                        visibleDimension?.let(::add)
-                    }.joinToString(" · "),
+                    text = metadata,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                val residentLabel = if (location.residentCount == 1) "1 resident" else "${location.residentCount} residents"
-                Text(
-                    text = residentLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (location.residentCount >= 10 && location.residentPreviews.isNotEmpty()) {
@@ -133,12 +136,30 @@ fun LocationCard(
                     }
                 }
             }
-            IconButton(onClick = onFavoriteClick) {
-                Icon(
-                    imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (isSaved) "Remove ${location.name} from saved" else "Save ${location.name}",
-                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                IconButton(
+                    onClick = onFavoriteClick,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = if (isSaved) "Remove ${location.name} from saved" else "Save ${location.name}",
+                        tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(
+                    onClick = onClick,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = "Open ${location.name}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
