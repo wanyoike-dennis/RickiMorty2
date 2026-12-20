@@ -129,10 +129,6 @@ private fun CharacterDetailsContent(
                             Text(character.status.uppercase(), Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 color = statusColor, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         }
-                        Surface(color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
-                            Text(character.species, Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelLarge)
-                        }
                     }
                 }
             }
