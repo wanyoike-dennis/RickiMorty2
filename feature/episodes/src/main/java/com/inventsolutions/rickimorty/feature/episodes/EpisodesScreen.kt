@@ -1,7 +1,6 @@
 package com.inventsolutions.rickimorty.feature.episodes
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,9 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,8 +57,6 @@ fun EpisodesScreen(
     val filters by viewModel.filters.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
     val episodes = viewModel.episodes.collectAsLazyPagingItems()
-    var collapsedSeasonCodes by rememberSaveable { mutableStateOf("") }
-    val collapsedSeasons = collapsedSeasonCodes.split(',').filter { it.isNotBlank() }.toSet()
 
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -134,7 +128,6 @@ fun EpisodesScreen(
                         val seasonCode = episode.code.substringBefore('E')
                         val previousSeason = if (index > 0) episodes[index - 1]?.code?.substringBefore('E') else null
                         val isSeasonStart = index == 0 || seasonCode != previousSeason
-                        val isExpanded = seasonCode !in collapsedSeasons
                         val seasonWatched = episodes.itemSnapshotList.items.count {
                             it.code.substringBefore('E') == seasonCode && it.id in watchedEpisodeIds
                         }
@@ -143,26 +136,15 @@ fun EpisodesScreen(
                             if (isSeasonStart) {
                                 SeasonHeader(
                                     seasonCode = seasonCode,
-                                    watchedCount = seasonWatched,
-                                    expanded = isExpanded,
-                                    onClick = {
-                                        val updated = if (isExpanded) {
-                                            collapsedSeasons + seasonCode
-                                        } else {
-                                            collapsedSeasons - seasonCode
-                                        }
-                                        collapsedSeasonCodes = updated.sorted().joinToString(",")
-                                    }
+                                    watchedCount = seasonWatched
                                 )
                             }
-                            if (isExpanded) {
-                                EpisodeCard(
-                                    episode = episode,
-                                    watched = episode.id in watchedEpisodeIds,
-                                    onWatchedToggle = { onWatchedToggle(episode.id) },
-                                    onClick = { onEpisodeClick(episode.id) }
-                                )
-                            }
+                            EpisodeCard(
+                                episode = episode,
+                                watched = episode.id in watchedEpisodeIds,
+                                onWatchedToggle = { onWatchedToggle(episode.id) },
+                                onClick = { onEpisodeClick(episode.id) }
+                            )
                         }
                     }
                 }
@@ -180,16 +162,13 @@ fun EpisodesScreen(
 @Composable
 private fun SeasonHeader(
     seasonCode: String,
-    watchedCount: Int,
-    expanded: Boolean,
-    onClick: () -> Unit
+    watchedCount: Int
 ) {
     val seasonNumber = seasonCode.removePrefix("S").toIntOrNull()
     val total = seasonEpisodeTotals[seasonCode]
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(top = 12.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -204,12 +183,6 @@ private fun SeasonHeader(
                 if (total != null) "$watchedCount/$total watched" else "$watchedCount watched",
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                if (expanded) "⌄" else "›",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
             )
         }
     }
