@@ -1,100 +1,183 @@
 package com.inventsolutions.rickimorty.feature.favourites
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.Surface
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.PortalSearchField
-import com.inventsolutions.rickimorty.core.designsystem.component.SectionHeader
 import com.inventsolutions.rickimorty.domain.model.SavedItemType
+import kotlinx.coroutines.launch
+
+private enum class SavedFilter { ALL, CHARACTERS, LOCATIONS }
 
 @Composable
 fun FavouritesScreen(
     modifier: Modifier = Modifier,
     onCharacterClick: (Int) -> Unit = {},
     onLocationClick: (Int) -> Unit = {},
-    viewModel: FavouritesViewModel = hiltViewModel()
+    viewModel: FavouritesViewModel
 ) {
     val savedItems by viewModel.savedItems.collectAsState()
+    val allSavedItems by viewModel.allSavedItems.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
+    var selectedFilter by remember { mutableStateOf(SavedFilter.ALL) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val searchAvailable = allSavedItems.size >= 6
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
-    ) {
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = Color.Transparent
-            ) {
-                Column(
-                    modifier = Modifier.background(
-                        Brush.linearGradient(listOf(Color(0xFF45243D), Color(0xFF29213F), Color(0xFF17383A)))
-                    ).padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+    LaunchedEffect(searchAvailable) {
+        if (!searchAvailable && searchText.isNotBlank()) viewModel.updateSearch("")
+    }
+
+    val filteredItems = savedItems.filter { item ->
+        when (selectedFilter) {
+            SavedFilter.ALL -> true
+            SavedFilter.CHARACTERS -> item.type == SavedItemType.CHARACTER
+            SavedFilter.LOCATIONS -> item.type == SavedItemType.LOCATION
+        }
+    }
+    val characterCount = allSavedItems.count { it.type == SavedItemType.CHARACTER }
+    val locationCount = allSavedItems.count { it.type == SavedItemType.LOCATION }
+    val showTypeLabel = selectedFilter == SavedFilter.ALL && characterCount > 0 && locationCount > 0
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { scaffoldPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(scaffoldPadding),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("PERSONAL MULTIVERSE INDEX  /  004", style = MaterialTheme.typography.labelLarge, color = Color(0xFFFF9BCB), fontWeight = FontWeight.Bold)
-                    Text("KEEP YOUR\nFAVORITE WEIRDOS.", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF6F2FF), fontWeight = FontWeight.Black)
-                    Text("Your saved characters and locations, stored on this device and ready to revisit offline.", style = MaterialTheme.typography.bodyLarge, color = Color(0xFFD0C9E5))
-                    Text("${savedItems.size} SAVED RECORDS", style = MaterialTheme.typography.labelSmall, color = Color(0xFF69E6C1))
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("YOUR COLLECTION", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFF9BCB), fontWeight = FontWeight.Bold)
+                        Text("Saved items", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(
+                        "${allSavedItems.size} SAVED",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
-        }
-        item {
-            PortalSearchField(
-                value = searchText,
-                onValueChange = viewModel::updateSearch,
-                placeholder = "Search your saved universe",
-                label = "Search saved items"
-            )
-        }
-        item {
-            SectionHeader("Saved across dimensions", "Select a record to reopen it, or remove it from your collection.")
-        }
-        if (savedItems.isEmpty()) {
-            item {
-                EmptyState(
-                    title = if (searchText.isBlank()) "Your index is empty" else "No saved records match",
-                    message = if (searchText.isBlank()) "Save a character or location using the heart icon to build your collection." else "Try another search term.",
-                    icon = Icons.Outlined.FavoriteBorder,
-                    modifier = Modifier.padding(vertical = 24.dp)
-                )
+
+            if (searchAvailable) {
+                item {
+                    PortalSearchField(
+                        value = searchText,
+                        onValueChange = viewModel::updateSearch,
+                        placeholder = "Search saved items",
+                        label = "Search saved items"
+                    )
+                }
             }
-        } else {
-            items(savedItems, key = { "${it.type.name}-${it.id}" }) { item ->
-                SavedItemCard(
-                    item = item,
-                    onClick = {
-                        when (item.type) {
-                            SavedItemType.CHARACTER -> onCharacterClick(item.id)
-                            SavedItemType.LOCATION -> onLocationClick(item.id)
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedFilter == SavedFilter.ALL,
+                        onClick = { selectedFilter = SavedFilter.ALL },
+                        label = { Text("All · ${allSavedItems.size}") }
+                    )
+                    FilterChip(
+                        selected = selectedFilter == SavedFilter.CHARACTERS,
+                        onClick = { selectedFilter = SavedFilter.CHARACTERS },
+                        label = { Text("Characters · $characterCount") }
+                    )
+                    FilterChip(
+                        selected = selectedFilter == SavedFilter.LOCATIONS,
+                        onClick = { selectedFilter = SavedFilter.LOCATIONS },
+                        label = { Text("Locations · $locationCount") }
+                    )
+                }
+            }
+
+            if (filteredItems.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = when {
+                            allSavedItems.isEmpty() -> "Your collection is empty"
+                            searchAvailable && searchText.isNotBlank() -> "No saved items match"
+                            selectedFilter == SavedFilter.CHARACTERS -> "No saved characters"
+                            selectedFilter == SavedFilter.LOCATIONS -> "No saved locations"
+                            else -> "No saved items match"
+                        },
+                        message = when {
+                            allSavedItems.isEmpty() -> "Use the heart on a character or location to add it here."
+                            searchAvailable && searchText.isNotBlank() -> "Try another search term."
+                            else -> "Try another collection filter."
+                        },
+                        icon = Icons.Outlined.FavoriteBorder,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                }
+            } else {
+                items(filteredItems, key = { "${it.type.name}-${it.id}" }) { item ->
+                    SavedItemCard(
+                        item = item,
+                        showTypeLabel = showTypeLabel,
+                        onClick = {
+                            when (item.type) {
+                                SavedItemType.CHARACTER -> onCharacterClick(item.id)
+                                SavedItemType.LOCATION -> onLocationClick(item.id)
+                            }
+                        },
+                        onRemove = {
+                            viewModel.remove(item)
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Removed ${item.title}",
+                                    actionLabel = "Undo",
+                                    withDismissAction = true
+                                )
+                                if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                    viewModel.restore(item)
+                                }
+                            }
                         }
-                    },
-                    onRemove = { viewModel.remove(item) }
-                )
+                    )
+                }
             }
         }
     }
