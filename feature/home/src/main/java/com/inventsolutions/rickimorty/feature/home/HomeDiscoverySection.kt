@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,8 +64,11 @@ fun HomeDiscoverySection(
                         )
                     }
                     when (randomState) {
-                        RandomDiscoveryState.Idle -> Button(onClick = onDiscoverRandom) {
-                            Text("SURPRISE ME")
+                        RandomDiscoveryState.Idle -> TextButton(
+                            onClick = onDiscoverRandom,
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary)
+                        ) {
+                            Text("SURPRISE ME  →")
                         }
                         RandomDiscoveryState.Loading -> Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -76,11 +80,17 @@ fun HomeDiscoverySection(
                             )
                             Text("Scanning…", style = MaterialTheme.typography.labelMedium)
                         }
-                        is RandomDiscoveryState.Error -> Button(onClick = onRetryRandom) {
-                            Text("RETRY")
+                        is RandomDiscoveryState.Error -> TextButton(
+                            onClick = onRetryRandom,
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary)
+                        ) {
+                            Text("RETRY  →")
                         }
-                        is RandomDiscoveryState.Success -> Button(onClick = onDiscoverRandom) {
-                            Text("ROLL AGAIN")
+                        is RandomDiscoveryState.Success -> TextButton(
+                            onClick = onDiscoverRandom,
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary)
+                        ) {
+                            Text("ROLL AGAIN  →")
                         }
                     }
                 }
