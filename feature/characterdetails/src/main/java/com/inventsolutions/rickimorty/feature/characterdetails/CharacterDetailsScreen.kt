@@ -3,6 +3,8 @@ package com.inventsolutions.rickimorty.feature.characterdetails
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState as rememberHorizontalScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +41,7 @@ fun CharacterDetailsScreen(
     onBack: () -> Unit = {},
     onShare: (String) -> Unit = {},
     onLocationClick: (Int) -> Unit = {},
+    onEpisodeClick: (Int) -> Unit = {},
     viewModel: CharacterDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -59,7 +63,7 @@ fun CharacterDetailsScreen(
         }
         is CharacterDetailsUiState.Success -> CharacterDetailsContent(
             current.character, isSaved, viewModel::toggleSaved, current.isOfflineSnapshot,
-            onBack, { onShare(current.character.name) }, onLocationClick
+            onBack, { onShare(current.character.name) }, onLocationClick, onEpisodeClick
         )
     }
 }
@@ -72,7 +76,8 @@ private fun CharacterDetailsContent(
     isOfflineSnapshot: Boolean,
     onBack: () -> Unit,
     onShare: () -> Unit,
-    onLocationClick: (Int) -> Unit
+    onLocationClick: (Int) -> Unit,
+    onEpisodeClick: (Int) -> Unit
 ) {
     val statusColor = when (character.status.lowercase()) {
         "alive" -> Color(0xFFB7F36B)
@@ -164,12 +169,32 @@ private fun CharacterDetailsContent(
                     Text("Some episode records could not be refreshed. The details shown may be incomplete.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                DetailSection("Recorded appearances", "03 / ARCHIVE  •  ${character.episodeAppearances.size}") {
+                DetailSection("${character.episodeAppearances.size} episodes", "03 / RECORDED APPEARANCES") {
                     if (character.episodeAppearances.isEmpty()) {
                         Text(if (isOfflineSnapshot) "Episode records are not stored in the offline snapshot." else "No episode records available.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        character.episodeAppearances.forEach { EpisodeRow(it) }
+                        val seasons = remember(character.episodeAppearances) {
+                            character.episodeAppearances.mapNotNull { it.episodeCode.takeIf(String::isNotBlank)?.substringBefore('E') }
+                                .filter { it.matches(Regex("S\\d{2}")) }.distinct().sorted()
+                        }
+                        var selectedSeason by remember(character.id) { mutableStateOf("ALL") }
+                        val visibleEpisodes = remember(character.episodeAppearances, selectedSeason) {
+                            if (selectedSeason == "ALL") character.episodeAppearances
+                            else character.episodeAppearances.filter { it.episodeCode.startsWith(selectedSeason) }
+                        }
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberHorizontalScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = selectedSeason == "ALL", onClick = { selectedSeason = "ALL" }, label = { Text("All") })
+                            seasons.forEach { season ->
+                                FilterChip(selected = selectedSeason == season, onClick = { selectedSeason = season },
+                                    label = { Text(season.replace("S", "S")) })
+                            }
+                        }
+                        visibleEpisodes.forEachIndexed { index, episode ->
+                            EpisodeRow(episode, onClick = { onEpisodeClick(episode.id) })
+                            if (index < visibleEpisodes.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        }
                     }
                 }
                 Spacer(Modifier.height(18.dp))
@@ -233,7 +258,6 @@ private fun DetailSection(title: String, index: String, content: @Composable () 
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     ) {
         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             Text(index, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -274,10 +298,22 @@ private fun LocationCoordinate(label: String, value: String, locationId: Int?, o
 }
 
 @Composable
-private fun EpisodeRow(episode: EpisodeAppearance) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(episode.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-        Text(listOf(episode.episodeCode, episode.airDate).filter(String::isNotBlank).joinToString("  •  "),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+private fun EpisodeRow(episode: EpisodeAppearance, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)
+        .padding(horizontal = 4.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f), shape = RoundedCornerShape(9.dp)) {
+            Text(episode.episodeCode.ifBlank { "—" }, Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(episode.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(episode.airDate.ifBlank { "Air date unknown" }, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.92f))
+        }
+        Icon(Icons.Outlined.ChevronRight, contentDescription = "Open episode details",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
