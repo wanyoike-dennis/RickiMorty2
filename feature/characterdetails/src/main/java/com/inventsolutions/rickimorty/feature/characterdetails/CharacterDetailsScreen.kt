@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
@@ -208,7 +210,7 @@ private fun CharacterDetailsContent(
 
 @Composable
 private fun HeroActionButton(onClick: () -> Unit, contentDescription: String, content: @Composable () -> Unit) {
-    Surface(onClick = onClick, shape = CircleShape, color = Color(0xD9090817), modifier = Modifier.size(42.dp)) {
+    Surface(onClick = onClick, shape = CircleShape, color = Color(0xD9090817), modifier = Modifier.size(42.dp).semantics { this.contentDescription = contentDescription }) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
 }
