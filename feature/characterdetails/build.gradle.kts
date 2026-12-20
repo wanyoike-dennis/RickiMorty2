@@ -12,6 +12,11 @@ android {
     buildFeatures { compose = true }
 }
 
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Byte Buddy 1.14.17 (used by MockK) needs experimental parsing for Java 25 class files.
+    systemProperty("net.bytebuddy.experimental", "true")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
