@@ -66,9 +66,11 @@ fun RickiMortyApp() {
                 }
             }, actions = {
                 if (!isDetailRoute) {
-                    IconButton(onClick = {
-                        navController.navigate(AppRoutes.CHARACTERS) { launchSingleTop = true }
-                    }) { Icon(Icons.Outlined.Search, contentDescription = "Search") }
+                    if (currentRoute != AppRoutes.CHARACTERS) {
+                        IconButton(onClick = {
+                            navController.navigate(AppRoutes.CHARACTERS) { launchSingleTop = true }
+                        }) { Icon(Icons.Outlined.Search, contentDescription = "Search") }
+                    }
                     IconButton(onClick = {
                         navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
                     }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
