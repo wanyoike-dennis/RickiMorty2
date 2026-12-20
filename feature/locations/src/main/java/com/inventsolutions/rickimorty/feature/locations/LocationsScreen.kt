@@ -128,7 +128,7 @@ fun LocationsScreen(
                 else -> {
                     item {
                         Text(
-                            text = "KNOWN COORDINATES  ·  ${locations.itemCount} LOADED",
+                            text = if (locations.itemCount == 1) "1 location" else "${locations.itemCount} locations",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(vertical = 4.dp)
