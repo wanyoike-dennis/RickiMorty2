@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -61,12 +61,6 @@ fun CharactersScreen(
     val savedCharacterIds by viewModel.savedCharacterIds.collectAsState()
     var showFilters by remember { mutableStateOf(false) }
     val activeCriteriaCount = listOf(filters.status, filters.species, filters.gender).count { it != null }
-    val activeFilterCount = listOf(
-        searchText.isNotBlank(),
-        filters.status != null,
-        filters.species != null,
-        filters.gender != null
-    ).count { it }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 158.dp),
