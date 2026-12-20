@@ -1,9 +1,13 @@
 package com.inventsolutions.rickimorty
-
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -14,8 +18,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -25,121 +34,126 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.inventsolutions.rickimorty.feature.characterdetails.CharacterDetailsScreen
 import com.inventsolutions.rickimorty.feature.characters.CharactersScreen
+import com.inventsolutions.rickimorty.feature.episodes.EpisodeDetailsScreen
 import com.inventsolutions.rickimorty.feature.episodes.EpisodesScreen
 import com.inventsolutions.rickimorty.feature.favourites.FavouritesScreen
 import com.inventsolutions.rickimorty.feature.home.HomeScreen
-import com.inventsolutions.rickimorty.feature.locations.LocationsScreen
 import com.inventsolutions.rickimorty.feature.locations.LocationDetailsScreen
+import com.inventsolutions.rickimorty.feature.locations.LocationsScreen
 import com.inventsolutions.rickimorty.feature.settings.SettingsScreen
 import com.inventsolutions.rickimorty.navigation.AppRoutes
 import com.inventsolutions.rickimorty.navigation.topLevelDestinations
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RickiMortyApp() {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.HOME
+    val episodeId = backStackEntry?.arguments?.getInt("episodeId") ?: 0
+    var episodeWatched by remember(episodeId) { mutableStateOf(false) }
+    LaunchedEffect(episodeId, currentRoute) {
+        episodeWatched = episodeId.toString() in context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
+            .getStringSet("watched_episode_ids", emptySet()).orEmpty()
+    }
     val isCharacterDetails = currentRoute == AppRoutes.CHARACTER_DETAILS
     val isLocationDetails = currentRoute == AppRoutes.LOCATION_DETAILS
-    val isDetailRoute = isCharacterDetails || isLocationDetails
+    val isEpisodeDetails = currentRoute == AppRoutes.EPISODE_DETAILS
+    val isDetailRoute = isCharacterDetails || isLocationDetails || isEpisodeDetails
     val currentTitle = when (currentRoute) {
         AppRoutes.CHARACTERS -> "Characters"
         AppRoutes.CHARACTER_DETAILS -> "Character details"
         AppRoutes.LOCATION_DETAILS -> "Location details"
         AppRoutes.LOCATIONS -> "Locations"
         AppRoutes.EPISODES -> "Episodes"
+        AppRoutes.EPISODE_DETAILS -> "Episode details"
         AppRoutes.FAVOURITES -> "Your saved universe"
         AppRoutes.SETTINGS -> "Settings"
         else -> "RickiMorty 2.0"
     }
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(currentTitle, style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    if (isDetailRoute) {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-                },
-                actions = {
-                    if (!isDetailRoute) {
-                        IconButton(onClick = {
-                            navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
-                        }) {
-                            Icon(Icons.Outlined.Settings, contentDescription = "Settings")
-                        }
-                    }
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        TopAppBar(title = { Text(currentTitle, style = MaterialTheme.typography.titleLarge) },
+            navigationIcon = {
+                if (isDetailRoute) IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                 }
-            )
-        },
-        bottomBar = {
-            if (currentRoute != AppRoutes.SETTINGS && !isDetailRoute) {
-                NavigationBar {
-                    topLevelDestinations.forEach { destination ->
-                        NavigationBarItem(
-                            selected = currentRoute == destination.route,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(destination.icon, contentDescription = destination.label) },
-                            label = { Text(destination.label) }
-                        )
+            }, actions = {
+                if (isEpisodeDetails) IconButton(onClick = {
+                    episodeWatched = !episodeWatched
+                    val preferences = context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
+                    val ids = preferences.getStringSet("watched_episode_ids", emptySet()).orEmpty().toMutableSet()
+                    if (episodeWatched) ids.add(episodeId.toString()) else ids.remove(episodeId.toString())
+                    preferences.edit().putStringSet("watched_episode_ids", ids).apply()
+                }) { Icon(if (episodeWatched) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, contentDescription = if (episodeWatched) "Mark episode unwatched" else "Mark episode watched") }
+                if (isEpisodeDetails) IconButton(onClick = {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Check out Rick and Morty episode #$episodeId in RickiMorty 2!")
                     }
-                }
+                    context.startActivity(Intent.createChooser(shareIntent, "Share episode"))
+                }) { Icon(Icons.Outlined.Share, contentDescription = "Share episode") }
+                if (!isDetailRoute) IconButton(onClick = {
+                    navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
+                }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
+            })
+    }, bottomBar = {
+        if (currentRoute != AppRoutes.SETTINGS && !isDetailRoute) NavigationBar {
+            topLevelDestinations.forEach { destination ->
+                NavigationBarItem(selected = currentRoute == destination.route, onClick = {
+                    navController.navigate(destination.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true; restoreState = true
+                    }
+                }, icon = { Icon(destination.icon, contentDescription = destination.label) },
+                    label = { Text(destination.label) })
             }
         }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = AppRoutes.HOME,
-            modifier = Modifier.padding(innerPadding)
-        ) {
+    }) { innerPadding ->
+        NavHost(navController, startDestination = AppRoutes.HOME, modifier = Modifier.padding(innerPadding)) {
             composable(AppRoutes.HOME) {
                 HomeScreen(
                     onExploreCharacters = { navController.navigate(AppRoutes.CHARACTERS) },
                     onExploreLocations = { navController.navigate(AppRoutes.LOCATIONS) },
-                    onExploreEpisodes = { navController.navigate(AppRoutes.EPISODES) }
-                )
+                    onExploreEpisodes = { navController.navigate(AppRoutes.EPISODES) })
             }
             composable(AppRoutes.CHARACTERS) {
                 CharactersScreen(onCharacterClick = { id ->
                     navController.navigate(AppRoutes.characterDetails(id))
                 })
             }
-            composable(
-                route = AppRoutes.CHARACTER_DETAILS,
-                arguments = listOf(navArgument("characterId") { type = NavType.IntType })
-            ) { entry ->
-                val characterId = entry.arguments?.getInt("characterId") ?: 0
-                CharacterDetailsScreen(characterId = characterId)
+            composable(AppRoutes.CHARACTER_DETAILS,
+                arguments = listOf(navArgument("characterId") { type = NavType.IntType })) { entry ->
+                CharacterDetailsScreen(entry.arguments?.getInt("characterId") ?: 0)
             }
             composable(AppRoutes.LOCATIONS) {
-                LocationsScreen(onLocationClick = { id ->
-                    navController.navigate(AppRoutes.locationDetails(id))
-                })
+                LocationsScreen(onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) })
             }
-            composable(
-                route = AppRoutes.LOCATION_DETAILS,
-                arguments = listOf(navArgument("locationId") { type = NavType.IntType })
-            ) { entry ->
-                val locationId = entry.arguments?.getInt("locationId") ?: 0
-                LocationDetailsScreen(
-                    locationId = locationId,
-                    onResidentClick = { characterId ->
-                        navController.navigate(AppRoutes.characterDetails(characterId))
+            composable(AppRoutes.LOCATION_DETAILS,
+                arguments = listOf(navArgument("locationId") { type = NavType.IntType })) { entry ->
+                LocationDetailsScreen(entry.arguments?.getInt("locationId") ?: 0,
+                    onResidentClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) })
+            }
+            composable(AppRoutes.EPISODES) {
+                EpisodesScreen(onEpisodeClick = { id -> navController.navigate(AppRoutes.episodeDetails(id)) })
+            }
+            composable(AppRoutes.EPISODE_DETAILS,
+                arguments = listOf(navArgument("episodeId") { type = NavType.IntType })) { entry ->
+                EpisodeDetailsScreen(
+                    entry.arguments?.getInt("episodeId") ?: 0,
+                    onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) },
+                    onEpisodeNavigate = { id ->
+                        navController.navigate(AppRoutes.episodeDetails(id)) { launchSingleTop = true }
+                    },
+                    watchedOverride = episodeWatched,
+                    onWatchedChange = { watched ->
+                        episodeWatched = watched
+                        val preferences = context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
+                        val ids = preferences.getStringSet("watched_episode_ids", emptySet()).orEmpty().toMutableSet()
+                        if (watched) ids.add(episodeId.toString()) else ids.remove(episodeId.toString())
+                        preferences.edit().putStringSet("watched_episode_ids", ids).apply()
                     }
                 )
             }
-            composable(AppRoutes.EPISODES) { EpisodesScreen() }
             composable(AppRoutes.FAVOURITES) { FavouritesScreen() }
             composable(AppRoutes.SETTINGS) { SettingsScreen() }
         }
