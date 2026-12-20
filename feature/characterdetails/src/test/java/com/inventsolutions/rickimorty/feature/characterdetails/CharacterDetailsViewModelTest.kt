@@ -109,7 +109,12 @@ class CharacterDetailsViewModelTest {
         viewModel.load(2)
         advanceUntilIdle()
 
-        val state = viewModel.uiState.value as CharacterDetailsUiState.Success
+        val result = viewModel.uiState.value
+        org.junit.Assert.assertTrue(
+            "Expected offline Success but actual ViewModel state was: $result",
+            result is CharacterDetailsUiState.Success
+        )
+        val state = result as CharacterDetailsUiState.Success
         assertEquals(true, state.isOfflineSnapshot)
         assertEquals("Morty Smith", state.character.name)
         assertEquals("Human", state.character.species)
