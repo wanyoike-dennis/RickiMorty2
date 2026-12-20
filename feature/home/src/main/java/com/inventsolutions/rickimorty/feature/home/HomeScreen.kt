@@ -1,6 +1,7 @@
 package com.inventsolutions.rickimorty.feature.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,7 +109,7 @@ fun HomeScreen(
         }
 
         item {
-            PortalCard(modifier = Modifier.fillMaxWidth()) {
+            PortalCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onExploreEpisodes)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -137,16 +138,11 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Button(
-                        onClick = onExploreEpisodes,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.background
-                        )
-                    ) {
-                        Text("OPEN")
-                    }
+                    Text(
+                        "↗",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -353,7 +349,7 @@ private fun LaunchCard(
     accent: Color,
     onClick: () -> Unit
 ) {
-    PortalCard(modifier = modifier) {
+    PortalCard(modifier = modifier.clickable(onClick = onClick)) {
         Text(
             "$index  /  FIELD GUIDE",
             style = MaterialTheme.typography.labelLarge,
@@ -379,15 +375,15 @@ private fun LaunchCard(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(14.dp))
-        Button(
-            onClick = onClick,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accent,
-                contentColor = MaterialTheme.colorScheme.background
-            ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
         ) {
-            Text("EXPLORE")
+            Text(
+                "↗",
+                style = MaterialTheme.typography.titleLarge,
+                color = accent.copy(alpha = 0.78f)
+            )
         }
     }
 }
