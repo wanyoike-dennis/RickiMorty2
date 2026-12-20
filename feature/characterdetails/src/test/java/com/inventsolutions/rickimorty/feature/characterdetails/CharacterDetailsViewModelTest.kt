@@ -35,7 +35,6 @@ class CharacterDetailsViewModelTest {
 
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
-        every { observeSavedItem(any(), any()) } returns flowOf(null)
         viewModel = CharacterDetailsViewModel(
             getDetails,
             observeIsSaved,
@@ -60,6 +59,7 @@ class CharacterDetailsViewModelTest {
     }
 
     @Test fun `load exposes friendly error when request fails and no snapshot exists`() = runTest(dispatcher) {
+        every { observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(null)
         coEvery { getDetails(2) } throws IllegalStateException("Unable to resolve host")
         viewModel.load(2)
         advanceUntilIdle()
