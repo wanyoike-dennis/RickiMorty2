@@ -21,11 +21,11 @@ import java.io.IOException
 class EpisodeRepositoryImplTest {
     private val api = mockk<RickAndMortyApi>()
     private val json = Json { ignoreUnknownKeys = true }
-    private val database = mockk<RickiMortyDatabase>()
     private val episodeDao = mockk<EpisodeDao>(relaxed = true)
+    private val database = mockk<RickiMortyDatabase> {
+        every { episodeDao() } returns episodeDao
+    }
     private val repository = EpisodeRepositoryImpl(api, json, database)
-
-    init { every { database.episodeDao() } returns episodeDao }
 
     @Test
     fun episodeDetailsFallsBackToCachedSnapshotWhenOffline() = runTest {
