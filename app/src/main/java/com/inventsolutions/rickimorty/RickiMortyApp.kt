@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -74,8 +73,11 @@ fun RickiMortyApp() {
     val episodeWatched = episodeId in watchedEpisodeIdSnapshot
 
     fun setEpisodeWatched(id: Int, watched: Boolean) {
-        if (watched) watchedEpisodeIds.add(id.takeUnless { it in watchedEpisodeIds } ?: return)
-        else watchedEpisodeIds.remove(id)
+        if (watched) {
+            if (id !in watchedEpisodeIds) watchedEpisodeIds.add(id)
+        } else {
+            watchedEpisodeIds.remove(id)
+        }
         context.getSharedPreferences("episode_progress", Context.MODE_PRIVATE)
             .edit()
             .putStringSet("watched_episode_ids", watchedEpisodeIds.map { it.toString() }.toSet())
