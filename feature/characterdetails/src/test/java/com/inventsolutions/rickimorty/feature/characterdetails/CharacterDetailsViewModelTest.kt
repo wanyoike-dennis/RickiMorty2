@@ -59,7 +59,7 @@ class CharacterDetailsViewModelTest {
         assertEquals(CharacterDetailsUiState.Success(character), viewModel.uiState.value)
     }
 
-    @Test fun `load exposes friendly error when request fails and no snapshot exists`() = runTest(dispatcher) {
+    @Test fun `load exposes friendly error when request fails and no snapshot exists`() = runTest {
         every { savedItemsRepository.observeSavedItem(SavedItemType.CHARACTER, 2) } returns flowOf(null)
         coEvery { getDetails(2) } throws IllegalStateException("Unable to resolve host")
         viewModel.load(2)
@@ -70,7 +70,7 @@ class CharacterDetailsViewModelTest {
         )
     }
 
-    @Test fun `load falls back to saved snapshot when offline`() = runTest(dispatcher) {
+    @Test fun `load falls back to saved snapshot when offline`() = runTest {
         val snapshot = SavedItem(
             id = 2,
             type = SavedItemType.CHARACTER,
