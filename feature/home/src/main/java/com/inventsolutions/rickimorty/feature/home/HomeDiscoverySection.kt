@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,10 +114,17 @@ fun HomeDiscoverySection(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionHeader("Recently explored", "Your last stops across the multiverse.")
             if (recentlyViewed.isEmpty()) {
-                PortalCard {
-                    Text("Your travel log is empty. Open a character, location or episode to start building it.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val starters = listOf(
+                    StarterDestination(DiscoveryType.CHARACTER, 1, "Rick Sanchez", "The smartest man in the room"),
+                    StarterDestination(DiscoveryType.LOCATION, 3, "Citadel of Ricks", "A city of infinite Ricks"),
+                    StarterDestination(DiscoveryType.EPISODE, 1, "Pilot · S01E01", "Where it all begins")
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(starters, key = { "${it.type.name}-${it.id}" }) { starter ->
+                        StarterDiscoveryCard(starter) {
+                            onDiscoveryClick(starter.type, starter.id)
+                        }
+                    }
                 }
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -178,6 +187,50 @@ private fun RecentlyViewedCard(item: RecentlyViewed, onClick: () -> Unit) {
             Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(item.subtitle, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+
+private data class StarterDestination(
+    val type: DiscoveryType,
+    val id: Int,
+    val title: String,
+    val subtitle: String
+)
+
+@Composable
+private fun StarterDiscoveryCard(item: StarterDestination, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .width(172.dp)
+            .height(132.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp, pressedElevation = 3.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                "START HERE  /  ${item.type.name}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1
+            )
+            Text(
+                item.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2
+            )
+            Text(
+                item.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2
+            )
         }
     }
 }
