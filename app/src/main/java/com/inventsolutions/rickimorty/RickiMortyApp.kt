@@ -55,7 +55,7 @@ fun RickiMortyApp() {
         AppRoutes.EPISODE_DETAILS -> "Episode details"
         AppRoutes.FAVOURITES -> "Your saved universe"
         AppRoutes.SETTINGS -> "Settings"
-        else -> "RickiMorty 2.0"
+        AppRoutes.HOME -> "Discover"\n        else -> "RickiMorty 2.0"
     }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         TopAppBar(title = { Text(currentTitle, style = MaterialTheme.typography.titleLarge) },
