@@ -1,5 +1,6 @@
 package com.inventsolutions.rickimorty.feature.locations
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,10 +28,12 @@ import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,15 +43,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
@@ -85,10 +95,23 @@ fun LocationDetailsScreen(
         is LocationDetailsUiState.Success -> {
             val location = result.location
             val accent = locationAccent(location.type)
+            var selectedStatus by remember(location.id) { mutableStateOf("All") }
+            val aliveCount = location.residents.count { it.status.equals("alive", true) }
+            val deadCount = location.residents.count { it.status.equals("dead", true) }
+            val unknownCount = location.residents.size - aliveCount - deadCount
+            val visibleResidents = remember(location.residents, selectedStatus) {
+                when (selectedStatus) {
+                    "Alive" -> location.residents.filter { it.status.equals("alive", true) }
+                    "Dead" -> location.residents.filter { it.status.equals("dead", true) }
+                    "Unknown" -> location.residents.filter { !it.status.equals("alive", true) && !it.status.equals("dead", true) }
+                    else -> location.residents
+                }
+            }
+            val residentRows = visibleResidents.chunked(2)
             LazyColumn(
                 modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
                     LocationHero(
@@ -108,9 +131,8 @@ fun LocationDetailsScreen(
                         LocationStat(
                             "DIMENSION",
                             location.dimension.takeIf { it.isNotBlank() && !it.equals("unknown", true) } ?: "Unknown",
-                            Modifier.weight(1.25f)
+                            Modifier.weight(1f)
                         )
-                        LocationStat("RESIDENTS", location.residents.size.toString(), Modifier.weight(0.85f))
                     }
                 }
                 if (location.isPartial || result.isOfflineSnapshot) {
@@ -121,10 +143,8 @@ fun LocationDetailsScreen(
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Text(
-                                text = when {
-                                    result.isOfflineSnapshot -> "Offline snapshot · some resident details may not be available."
-                                    else -> "Some resident records could not be refreshed. This list may be incomplete."
-                                },
+                                text = if (result.isOfflineSnapshot) "Offline snapshot · some resident details may not be available."
+                                else "Some resident records could not be refreshed. This list may be incomplete.",
                                 modifier = Modifier.padding(13.dp),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -135,26 +155,37 @@ fun LocationDetailsScreen(
                 item {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
+                        Text("LIFE FORMS DETECTED", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("Known residents", style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
                         Text(
-                            "LIFE FORMS DETECTED",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Known residents",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            if (location.residents.isEmpty()) "No resident records are available for this coordinate."
-                            else "${location.residents.size} recorded ${if (location.residents.size == 1) "resident" else "residents"} · Select one to view their character file.",
-                            style = MaterialTheme.typography.bodySmall,
+                            "${location.residents.size} known ${if (location.residents.size == 1) "resident" else "residents"}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum", letterSpacing = (-0.2).sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+                if (location.residents.size >= 10) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                StatusSummary("ALIVE", aliveCount, Color(0xFF79C9A5), Modifier.weight(1f))
+                                StatusSummary("DEAD", deadCount, Color(0xFFFF777F), Modifier.weight(1f))
+                                StatusSummary("UNKNOWN", unknownCount, Color(0xFFFFC078), Modifier.weight(1f))
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                listOf("All", "Alive", "Dead", "Unknown").forEach { status ->
+                                    FilterChip(
+                                        selected = selectedStatus == status,
+                                        onClick = { selectedStatus = status },
+                                        label = { Text(status) }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 if (location.residents.isEmpty()) {
@@ -166,13 +197,26 @@ fun LocationDetailsScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(vertical = 18.dp)
                         )
                     }
+                } else if (visibleResidents.isEmpty()) {
+                    item {
+                        EmptyState(title = "No matching residents", message = "Choose another status to see more residents.",
+                            icon = Icons.Outlined.Public, modifier = Modifier.padding(horizontal = 18.dp))
+                    }
                 } else {
-                    items(location.residents, key = ResidentCharacter::id) { resident ->
-                        ResidentRow(
-                            resident = resident,
-                            modifier = Modifier.padding(horizontal = 18.dp),
-                            onClick = { onResidentClick(resident.id) }
-                        )
+                    items(residentRows, key = { row -> row.first().id }) { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            row.forEach { resident ->
+                                ResidentGridCard(
+                                    resident = resident,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onResidentClick(resident.id) }
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
                 item { Spacer(Modifier.height(4.dp)) }
@@ -189,80 +233,55 @@ private fun LocationHero(
     isOffline: Boolean,
     onToggleSaved: () -> Unit
 ) {
+    val context = LocalContext.current
     val icon = locationIcon(location.type)
     Box(
         modifier = Modifier.fillMaxWidth().height(292.dp)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        accent.copy(alpha = 0.34f),
-                        Color(0xFF15132A),
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.38f), Color(0xFF15132A), MaterialTheme.colorScheme.background)))
     ) {
         Box(
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 20.dp)
-                .size(190.dp).clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.02f), Color.Transparent)
-                    )
-                )
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 34.dp, end = 20.dp).size(190.dp)
+                .clip(CircleShape).background(Brush.radialGradient(listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.02f), Color.Transparent)))
         )
         Surface(
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 46.dp, end = 42.dp).size(132.dp),
-            shape = CircleShape,
-            color = accent.copy(alpha = 0.12f)
-        ) {
-            Icon(icon, null, tint = accent, modifier = Modifier.padding(32.dp))
-        }
+            shape = CircleShape, color = accent.copy(alpha = 0.12f)
+        ) { Icon(icon, null, tint = accent, modifier = Modifier.padding(32.dp)) }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 38.dp, start = 18.dp, end = 12.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(top = 36.dp, start = 18.dp, end = 12.dp),
+            horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
         ) {
+            IconButton(onClick = {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "${location.name} · ${location.type} · Rick and Morty location #${location.id}")
+                }
+                context.startActivity(Intent.createChooser(share, "Share location"))
+            }) {
+                Icon(Icons.Outlined.Share, contentDescription = "Share location", tint = Color.White)
+            }
             IconButton(onClick = onToggleSaved) {
                 Icon(
                     if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = if (isSaved) "Remove location from saved" else "Save location",
-                    tint = if (isSaved) Color(0xFFFF9BCB) else Color.White
+                    tint = if (isSaved) Color(0xFF79C9A5) else Color.White
                 )
             }
         }
         Column(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                "DIMENSIONAL COORDINATE  /  #${location.id.toString().padStart(3, '0')}",
-                style = MaterialTheme.typography.labelSmall,
-                color = accent,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                location.name,
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Black,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Text("DIMENSIONAL COORDINATE  /  #${location.id.toString().padStart(3, '0')}",
+                style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+            Text(location.name, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = accent.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
-                    Text(
-                        location.type.ifBlank { "Unknown type" },
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                        color = accent,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(location.type.ifBlank { "Unknown type" }, Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
-                if (isOffline) {
-                    Text("OFFLINE COPY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                if (isOffline) Text("OFFLINE COPY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -270,68 +289,69 @@ private fun LocationHero(
 
 @Composable
 private fun LocationStat(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.height(82.dp),
-        shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Card(modifier = modifier.fillMaxWidth().height(82.dp), shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+            Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun ResidentRow(
-    resident: ResidentCharacter,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
+private fun StatusSummary(label: String, count: Int, color: Color, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(12.dp), color = color.copy(alpha = 0.11f)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(count.toString(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+private fun ResidentGridCard(resident: ResidentCharacter, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val statusColor = when (resident.status.lowercase()) {
         "alive" -> Color(0xFF79C9A5)
         "dead" -> Color(0xFFFF777F)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> Color(0xFFFFC078)
     }
-    Row(
-        modifier = modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(17.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp)
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        AsyncImage(
-            model = resident.imageUrl,
-            contentDescription = resident.name,
-            modifier = Modifier.size(58.dp).clip(RoundedCornerShape(14.dp))
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                resident.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
-                Text(
-                    listOf(resident.status, resident.species).filter(String::isNotBlank).joinToString(" · ").ifBlank { "Unknown classification" },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        Column {
+            Box(Modifier.fillMaxWidth().height(150.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                AsyncImage(model = resident.imageUrl, contentDescription = resident.name,
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Surface(
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    shape = RoundedCornerShape(50), color = Color(0xE6090817)
+                ) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
+                        Text(resident.status.uppercase().ifBlank { "UNKNOWN" }, style = MaterialTheme.typography.labelSmall,
+                            color = statusColor, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Icon(Icons.Outlined.ChevronRight, contentDescription = "Open ${resident.name}",
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(25.dp)
+                        .clip(CircleShape).background(Color(0xCC090817)).padding(4.dp), tint = Color.White)
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 11.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(resident.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(resident.species.ifBlank { "Unknown species" }, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Icon(Icons.Outlined.ChevronRight, contentDescription = "Open ${resident.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
