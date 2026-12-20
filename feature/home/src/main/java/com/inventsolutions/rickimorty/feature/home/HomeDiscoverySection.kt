@@ -79,11 +79,11 @@ fun HomeDiscoverySection(
                     enabled = randomState !is RandomDiscoveryState.Loading,
                     onClick = onDiscoverRandom
                 ),
-                shape = RoundedCornerShape(17.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(horizontal = 19.dp, vertical = 19.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -96,7 +96,7 @@ fun HomeDiscoverySection(
                     )
                     when (randomState) {
                         RandomDiscoveryState.Loading -> CircularProgressIndicator(
-                            modifier = Modifier.size(19.dp), strokeWidth = 2.dp
+                            modifier = Modifier.size(23.dp), strokeWidth = 2.dp
                         )
                         is RandomDiscoveryState.Error -> TextButton(onClick = onRetryRandom) {
                             Text("Retry")
@@ -127,18 +127,18 @@ private fun RandomDiscoveryCard(item: DiscoveryItem, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
-            modifier = Modifier.padding(11.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (item.imageUrl.isNotBlank()) {
                 AsyncImage(model = item.imageUrl, contentDescription = item.title,
-                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)))
+                    modifier = Modifier.size(76.dp).clip(RoundedCornerShape(14.dp)))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(item.type.name, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary)
-                Text(item.title, style = MaterialTheme.typography.titleSmall)
+                Text(item.title, style = MaterialTheme.typography.titleMedium)
                 Text(item.subtitle, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -151,17 +151,17 @@ private fun RandomDiscoveryCard(item: DiscoveryItem, onClick: () -> Unit) {
 @Composable
 private fun RecentlyViewedCard(item: RecentlyViewed, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.size(width = 174.dp, height = 148.dp).clickable(onClick = onClick),
+        modifier = Modifier.size(width = 220.dp, height = 190.dp).clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(
-            modifier = Modifier.padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (item.imageUrl.isNotBlank()) {
                 AsyncImage(model = item.imageUrl, contentDescription = item.title,
-                    modifier = Modifier.size(width = 54.dp, height = 58.dp)
+                    modifier = Modifier.size(width = 78.dp, height = 84.dp)
                         .clip(RoundedCornerShape(11.dp)))
             } else {
                 Text(
@@ -174,7 +174,7 @@ private fun RecentlyViewedCard(item: RecentlyViewed, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Text(
                 item.subtitle.ifBlank { item.type.name },
                 style = MaterialTheme.typography.labelSmall,
@@ -195,18 +195,18 @@ private data class StarterDestination(
 @Composable
 private fun StarterDiscoveryCard(item: StarterDestination, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.width(174.dp).height(116.dp).clickable(onClick = onClick),
+        modifier = Modifier.width(220.dp).height(150.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(13.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Text(item.subtitle, style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary, maxLines = 1)
-            Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+            Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = 2)
             Text("EXPLORE  →", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
