@@ -178,7 +178,7 @@ fun LocationsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    TextButton(onClick = viewModel::clearFilters) { Text("Clear all") }
+                    TextButton(onClick = viewModel::clearRefinements) { Text("Clear all") }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text("LOCATION TYPE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
@@ -228,7 +228,8 @@ fun LocationsScreen(
                 )
                 androidx.compose.material3.Button(
                     onClick = {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion {
+                        scope.launch {
+                            sheetState.hide()
                             showFilters = false
                         }
                     },
