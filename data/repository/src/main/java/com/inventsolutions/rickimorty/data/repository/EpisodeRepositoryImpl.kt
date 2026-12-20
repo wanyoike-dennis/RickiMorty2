@@ -3,11 +3,7 @@ package com.inventsolutions.rickimorty.data.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
-import com.inventsolutions.rickimorty.core.database.dao.EpisodeDao
-import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
 import com.inventsolutions.rickimorty.data.mapper.toDomain
 import com.inventsolutions.rickimorty.data.mapper.toEpisodeCharacter
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
@@ -19,13 +15,14 @@ import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
 import com.inventsolutions.rickimorty.domain.repository.EpisodeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import retrofit2.HttpException
+import androidx.paging.ExperimentalPagingApi
 import javax.inject.Inject
 
 class EpisodeRepositoryImpl @Inject constructor(
@@ -33,12 +30,21 @@ class EpisodeRepositoryImpl @Inject constructor(
     private val json: Json,
     database: RickiMortyDatabase
 ) : EpisodeRepository {
-    private val episodeDao: EpisodeDao = database.episodeDao()
+    @OptIn(ExperimentalPagingApi::class)
+    override fun getEpisodes(filters: EpisodeFilters): Flow<PagingData<Episode>> =
+        Pager(
+            config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
+            remoteMediator = EpisodeRemoteMediator(api, database, filters),
+            pagingSourceFactory = {
+                database.episodeDao().pagingSource(
+                    queryKey = filters.cacheKey(),
+                    namePattern = filters.name.trim().toSqlContainsPattern(),
+                    seasonCode = filters.seasonCode
+                )
+            }
+        ).flow.map { pagingData -> pagingData.map { it.toDomain() } }
 
-    override fun getEpisodes(filters: EpisodeFilters): Flow<PagingData<Episode>> = Pager(
-        config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
-        pagingSourceFactory = { EpisodePagingSource(api, filters) }
-    ).flow
+    private val episodeDao get() = database.episodeDao()
 
     override suspend fun getEpisodeDetails(episodeId: Int): EpisodeDetails {
         val cached = episodeDao.getById(episodeId)
@@ -117,38 +123,4 @@ class EpisodeRepositoryImpl @Inject constructor(
                 .map { it.toEpisodeCharacter() }
         }.getOrDefault(emptyList())
 
-    private class EpisodePagingSource(
-        private val api: RickAndMortyApi,
-        private val filters: EpisodeFilters
-    ) : PagingSource<Int, Episode>() {
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Episode> {
-            val page = params.key ?: 1
-            return try {
-                val response = api.getEpisodePage(
-                    page,
-                    filters.name.trim().takeIf(String::isNotBlank),
-                    filters.seasonCode
-                )
-                LoadResult.Page(
-                    response.results.map { it.toDomain() },
-                    prevKey = if (page == 1) null else page - 1,
-                    nextKey = if (response.info.next == null) null else page + 1
-                )
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (exception: HttpException) {
-                if (exception.response()?.raw()?.code == 404) LoadResult.Page(emptyList(), null, null)
-                else LoadResult.Error(exception)
-            } catch (exception: Exception) {
-                LoadResult.Error(exception)
-            }
-        }
-
-        override fun getRefreshKey(state: PagingState<Int, Episode>): Int? =
-            state.anchorPosition?.let { anchor ->
-                state.closestPageToPosition(anchor)?.let { page ->
-                    page.prevKey?.plus(1) ?: page.nextKey?.minus(1)
-                }
-            }
-    }
 }
