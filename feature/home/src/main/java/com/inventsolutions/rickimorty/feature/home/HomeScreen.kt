@@ -120,7 +120,7 @@ private fun FeaturedSpotlight(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(252.dp)
+            .height(300.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(
                 Brush.linearGradient(
@@ -273,18 +273,18 @@ private fun StatTile(
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 13.dp),
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(19.dp))
+                modifier = Modifier.size(24.dp))
             Text(
                 count?.toString() ?: "—",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(label, style = MaterialTheme.typography.labelSmall,
+            Text(label, style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
