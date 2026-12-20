@@ -10,9 +10,16 @@ import com.inventsolutions.rickimorty.core.database.entity.CachedPageKeyEntity
 import com.inventsolutions.rickimorty.core.database.entity.LocationEntity
 import com.inventsolutions.rickimorty.core.database.entity.LocationQueryEntity
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
+import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.LocationDto
 import com.inventsolutions.rickimorty.domain.model.Location
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -20,7 +27,8 @@ import java.io.IOException
 class LocationRemoteMediator(
     private val api: RickAndMortyApi,
     private val database: RickiMortyDatabase,
-    private val filters: LocationFilters
+    private val filters: LocationFilters,
+    private val json: Json = Json
 ) : RemoteMediator<Int, LocationEntity>() {
     private val queryKey = listOf(
         "location",
@@ -61,6 +69,24 @@ class LocationRemoteMediator(
                 )
                 endReached = response.info.next == null
 
+                // Resolve up to three residents per location in one batched request per page.
+                val previewIds = response.results
+                    .flatMap { it.residents.take(3).mapNotNull { url -> url.substringAfterLast('/').toIntOrNull() } }
+                    .distinct()
+                val previewCharacters = if (previewIds.isEmpty()) emptyMap() else try {
+                    val previewResponse = api.getCharactersByIds(previewIds.joinToString(","))
+                    val previewDtos = when (previewResponse) {
+                        is JsonArray -> previewResponse.map { json.decodeFromJsonElement<CharacterDto>(it) }
+                        is JsonObject -> listOf(json.decodeFromJsonElement<CharacterDto>(previewResponse))
+                        else -> emptyList()
+                    }
+                    previewDtos.associateBy { it.id }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    emptyMap()
+                }
+
                 database.withTransaction {
                     if (loadType == LoadType.REFRESH && page == 1) {
                         keys.clear(queryKey)
@@ -76,7 +102,12 @@ class LocationRemoteMediator(
                             type = dto.type,
                             dimension = dto.dimension,
                             residentCount = dto.residents.size,
-                            residentSnapshotsJson = cached?.residentSnapshotsJson ?: "[]",
+                            residentSnapshotsJson = cached?.residentSnapshotsJson?.takeIf { it != "[]" }
+                                ?: json.encodeToString(
+                                    dto.residents.take(3).mapNotNull { url ->
+                                        url.substringAfterLast('/').toIntOrNull()?.let(previewCharacters::get)
+                                    }
+                                ),
                             detailsCached = cached?.detailsCached ?: false,
                             updatedAt = now
                         )
