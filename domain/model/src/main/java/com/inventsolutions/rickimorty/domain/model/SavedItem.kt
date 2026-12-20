@@ -2,7 +2,8 @@ package com.inventsolutions.rickimorty.domain.model
 
 enum class SavedItemType {
     CHARACTER,
-    LOCATION
+    LOCATION,
+    EPISODE
 }
 
 data class SavedItem(

@@ -38,13 +38,14 @@ import com.inventsolutions.rickimorty.core.designsystem.component.PortalSearchFi
 import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import kotlinx.coroutines.launch
 
-private enum class SavedFilter { ALL, CHARACTERS, LOCATIONS }
+private enum class SavedFilter { ALL, CHARACTERS, LOCATIONS, EPISODES }
 
 @Composable
 fun FavouritesScreen(
     modifier: Modifier = Modifier,
     onCharacterClick: (Int) -> Unit = {},
     onLocationClick: (Int) -> Unit = {},
+    onEpisodeClick: (Int) -> Unit = {},
     viewModel: FavouritesViewModel
 ) {
     val savedItems by viewModel.savedItems.collectAsState()
@@ -64,11 +65,13 @@ fun FavouritesScreen(
             SavedFilter.ALL -> true
             SavedFilter.CHARACTERS -> item.type == SavedItemType.CHARACTER
             SavedFilter.LOCATIONS -> item.type == SavedItemType.LOCATION
+            SavedFilter.EPISODES -> item.type == SavedItemType.EPISODE
         }
     }
     val characterCount = allSavedItems.count { it.type == SavedItemType.CHARACTER }
     val locationCount = allSavedItems.count { it.type == SavedItemType.LOCATION }
-    val showTypeLabel = selectedFilter == SavedFilter.ALL && characterCount > 0 && locationCount > 0
+    val episodeCount = allSavedItems.count { it.type == SavedItemType.EPISODE }
+    val showTypeLabel = selectedFilter == SavedFilter.ALL && listOf(characterCount, locationCount, episodeCount).count { it > 0 } > 1
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -86,16 +89,7 @@ fun FavouritesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("YOUR COLLECTION", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFF9BCB), fontWeight = FontWeight.Bold)
-                        Text("Saved items", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    }
-                    Text(
-                        "${allSavedItems.size} SAVED",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("Your collection", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -130,6 +124,7 @@ fun FavouritesScreen(
                         onClick = { selectedFilter = SavedFilter.LOCATIONS },
                         label = { Text("Locations · $locationCount") }
                     )
+                    FilterChip(selected = selectedFilter == SavedFilter.EPISODES, onClick = { selectedFilter = SavedFilter.EPISODES }, label = { Text("Episodes · $episodeCount") })
                 }
             }
 
@@ -144,7 +139,7 @@ fun FavouritesScreen(
                             else -> "No saved items match"
                         },
                         message = when {
-                            allSavedItems.isEmpty() -> "Use the heart on a character or location to add it here."
+                            allSavedItems.isEmpty() -> "Save characters, locations, and episodes to find them here."
                             searchAvailable && searchText.isNotBlank() -> "Try another search term."
                             else -> "Try another collection filter."
                         },
@@ -161,6 +156,7 @@ fun FavouritesScreen(
                             when (item.type) {
                                 SavedItemType.CHARACTER -> onCharacterClick(item.id)
                                 SavedItemType.LOCATION -> onLocationClick(item.id)
+                                SavedItemType.EPISODE -> onEpisodeClick(item.id)
                             }
                         },
                         onRemove = {

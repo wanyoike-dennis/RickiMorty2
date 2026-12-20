@@ -7,9 +7,14 @@ import com.inventsolutions.rickimorty.domain.model.EpisodeDetails
 import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
 import com.inventsolutions.rickimorty.domain.model.RecentlyViewed
 import com.inventsolutions.rickimorty.domain.model.RecentlyViewedType
+import com.inventsolutions.rickimorty.domain.model.SavedItem
+import com.inventsolutions.rickimorty.domain.model.SavedItemType
 import com.inventsolutions.rickimorty.domain.usecase.GetEpisodeDetailsUseCase
 import com.inventsolutions.rickimorty.domain.usecase.GetEpisodesUseCase
 import com.inventsolutions.rickimorty.domain.usecase.RecordRecentlyViewedUseCase
+import com.inventsolutions.rickimorty.domain.usecase.ObserveIsSavedUseCase
+import com.inventsolutions.rickimorty.domain.usecase.SaveItemUseCase
+import com.inventsolutions.rickimorty.domain.usecase.RemoveSavedItemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +37,10 @@ sealed interface EpisodeDetailsUiState {
 class EpisodesViewModel @Inject constructor(
     getEpisodes: GetEpisodesUseCase,
     private val getEpisodeDetails: GetEpisodeDetailsUseCase,
-    private val recordRecentlyViewed: RecordRecentlyViewedUseCase
+    private val recordRecentlyViewed: RecordRecentlyViewedUseCase,
+    observeIsSaved: ObserveIsSavedUseCase,
+    private val saveItem: SaveItemUseCase,
+    private val removeSavedItem: RemoveSavedItemUseCase
 ) : ViewModel() {
     private val _filters = MutableStateFlow(EpisodeFilters())
     val filters = _filters.asStateFlow()
@@ -43,6 +51,29 @@ class EpisodesViewModel @Inject constructor(
     private val _detailsState = MutableStateFlow<EpisodeDetailsUiState>(EpisodeDetailsUiState.Loading)
     val detailsState = _detailsState.asStateFlow()
     private var currentEpisodeId: Int? = null
+    private val savedEpisodeId = MutableStateFlow<Int?>(null)
+    val isSaved = savedEpisodeId.flatMapLatest { id ->
+        if (id == null) kotlinx.coroutines.flow.flowOf(false)
+        else observeIsSaved(SavedItemType.EPISODE, id)
+    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), false)
+
+    fun toggleSaved() {
+        val episode = (_detailsState.value as? EpisodeDetailsUiState.Success)?.episode ?: return
+        viewModelScope.launch {
+            if (isSaved.value) removeSavedItem(SavedItemType.EPISODE, episode.id)
+            else saveItem(
+                SavedItem(
+                    id = episode.id,
+                    type = SavedItemType.EPISODE,
+                    title = episode.name,
+                    imageUrl = "",
+                    subtitle = episode.code,
+                    description = episode.airDate,
+                    savedAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
     private var detailsJob: Job? = null
 
     fun updateSearch(query: String) { _searchText.value = query; scheduleFilterUpdate() }
@@ -65,6 +96,7 @@ class EpisodesViewModel @Inject constructor(
     fun loadDetails(episodeId: Int) {
         if (currentEpisodeId == episodeId && _detailsState.value is EpisodeDetailsUiState.Success) return
         currentEpisodeId = episodeId
+        savedEpisodeId.value = episodeId
         detailsJob?.cancel()
         detailsJob = viewModelScope.launch {
             _detailsState.value = EpisodeDetailsUiState.Loading

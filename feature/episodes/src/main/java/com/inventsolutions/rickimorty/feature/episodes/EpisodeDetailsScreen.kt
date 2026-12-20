@@ -17,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,6 +65,7 @@ fun EpisodeDetailsScreen(
     viewModel: EpisodesViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailsState.collectAsState()
+    val isSaved by viewModel.isSaved.collectAsState()
     val context = LocalContext.current
     var internalWatched by remember(episodeId) { mutableStateOf(false) }
     val watched = watchedOverride ?: internalWatched
@@ -93,6 +96,8 @@ fun EpisodeDetailsScreen(
                         airDate = episode.airDate,
                         characterCount = episode.characters.size,
                         watched = watched,
+                        isSaved = isSaved,
+                        onToggleSaved = viewModel::toggleSaved,
                         onWatchedToggle = {
                             val next = !watched
                             if (onWatchedChange != null) onWatchedChange(next) else {
@@ -203,6 +208,8 @@ private fun EpisodeHero(
     airDate: String,
     characterCount: Int,
     watched: Boolean,
+    isSaved: Boolean,
+    onToggleSaved: () -> Unit,
     onWatchedToggle: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -234,6 +241,12 @@ private fun EpisodeHero(
                 color = colors.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
             )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                androidx.compose.material3.IconButton(onClick = onToggleSaved) {
+                    Icon(if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = if (isSaved) "Remove episode from saved" else "Save episode",
+                        tint = if (isSaved) Color(0xFFFF9BCB) else colors.onSurfaceVariant)
+                }
                 Surface(
                     onClick = onWatchedToggle,
                     shape = RoundedCornerShape(50),
@@ -243,6 +256,7 @@ private fun EpisodeHero(
                         Icon(if (watched) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked, contentDescription = null, modifier = Modifier.size(15.dp), tint = if (watched) colors.primary else colors.onSurfaceVariant)
                         Text(if (watched) "WATCHED" else "WATCH", style = MaterialTheme.typography.labelSmall, color = if (watched) colors.primary else colors.onSurfaceVariant, fontWeight = FontWeight.Bold)
                     }
+                }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
