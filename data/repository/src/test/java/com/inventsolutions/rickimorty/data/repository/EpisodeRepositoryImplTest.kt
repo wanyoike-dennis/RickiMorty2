@@ -143,7 +143,7 @@ class EpisodeRepositoryImplTest {
 
     @Test
     fun episodeNameSearchEscapesSqlWildcards() {
-        assertEquals("""%rick\\%\\_\\\\morty%""", """rick%_\\morty""".toSqlContainsPattern())
+        assertEquals("""%rick\%\_\\morty%""", """rick%_\morty""".toSqlContainsPattern())
     }
 
 }
