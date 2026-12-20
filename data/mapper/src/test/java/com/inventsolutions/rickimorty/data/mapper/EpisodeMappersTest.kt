@@ -1,4 +1,5 @@
 package com.inventsolutions.rickimorty.data.mapper
+import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.EpisodeDto
 import com.inventsolutions.rickimorty.data.remote.dto.NamedResourceDto
@@ -18,4 +19,20 @@ class EpisodeMappersTest {
         assertEquals(7, result.id); assertEquals("Abadango Cluster Princess", result.name)
         assertEquals("Alive", result.status); assertEquals("https://example.com/character.png", result.imageUrl)
     }
+    @Test fun cachedEpisodeEntityMapsToDomain() {
+        val result = EpisodeEntity(
+            id = 12,
+            name = "Lawnmower Dog",
+            airDate = "December 9, 2013",
+            code = "S01E02",
+            characterCount = 8
+        ).toDomain()
+
+        assertEquals(12, result.id)
+        assertEquals("Lawnmower Dog", result.name)
+        assertEquals("December 9, 2013", result.airDate)
+        assertEquals("S01E02", result.code)
+        assertEquals(8, result.characterCount)
+    }
+
 }
