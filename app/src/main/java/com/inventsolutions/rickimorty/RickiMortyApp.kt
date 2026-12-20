@@ -228,7 +228,8 @@ fun RickiMortyApp() {
                 FavouritesScreen(
                     viewModel = favouritesViewModel,
                     onCharacterClick = { id -> navController.navigate(AppRoutes.characterDetails(id)) },
-                    onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) }
+                    onLocationClick = { id -> navController.navigate(AppRoutes.locationDetails(id)) },
+                    onEpisodeClick = { id -> navController.navigate(AppRoutes.episodeDetails(id)) }
                 )
             }
             composable(AppRoutes.SETTINGS) { SettingsScreen() }

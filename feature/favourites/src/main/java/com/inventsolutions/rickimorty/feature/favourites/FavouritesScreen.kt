@@ -136,6 +136,7 @@ fun FavouritesScreen(
                             searchAvailable && searchText.isNotBlank() -> "No saved items match"
                             selectedFilter == SavedFilter.CHARACTERS -> "No saved characters"
                             selectedFilter == SavedFilter.LOCATIONS -> "No saved locations"
+                            selectedFilter == SavedFilter.EPISODES -> "No saved episodes"
                             else -> "No saved items match"
                         },
                         message = when {
