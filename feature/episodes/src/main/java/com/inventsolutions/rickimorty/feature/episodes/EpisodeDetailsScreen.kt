@@ -57,15 +57,18 @@ fun EpisodeDetailsScreen(
     episodeId: Int,
     onCharacterClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    watchedOverride: Boolean? = null,
+    onWatchedChange: ((Boolean) -> Unit)? = null,
     viewModel: EpisodesViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailsState.collectAsState()
     val context = LocalContext.current
-    var watched by remember(episodeId) { mutableStateOf(false) }
+    var internalWatched by remember(episodeId) { mutableStateOf(false) }
+    val watched = watchedOverride ?: internalWatched
 
     LaunchedEffect(episodeId) {
         viewModel.loadDetails(episodeId)
-        watched = isEpisodeWatched(context, episodeId)
+        internalWatched = isEpisodeWatched(context, episodeId)
     }
 
     when (val result = state) {
@@ -83,50 +86,19 @@ fun EpisodeDetailsScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            onClick = {
-                                watched = !watched
-                                setEpisodeWatched(context, episodeId, watched)
-                            },
-                            shape = RoundedCornerShape(50),
-                            color = if (watched) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Icon(
-                                    if (watched) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(17.dp),
-                                    tint = if (watched) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    if (watched) "WATCHED" else "MARK WATCHED",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (watched) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
                     EpisodeHero(
                         title = episode.name,
                         code = episode.code,
                         airDate = episode.airDate,
-                        characterCount = episode.characters.size
+                        characterCount = episode.characters.size,
+                        watched = watched,
+                        onWatchedToggle = {
+                            val next = !watched
+                            if (onWatchedChange != null) onWatchedChange(next) else {
+                                internalWatched = next
+                                setEpisodeWatched(context, episodeId, next)
+                            }
+                        }
                     )
                 }
 
@@ -200,7 +172,9 @@ private fun EpisodeHero(
     title: String,
     code: String,
     airDate: String,
-    characterCount: Int
+    characterCount: Int,
+    watched: Boolean,
+    onWatchedToggle: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
@@ -220,12 +194,28 @@ private fun EpisodeHero(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
                 "EPISODE FILE",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
             )
+                Surface(
+                    onClick = onWatchedToggle,
+                    shape = RoundedCornerShape(50),
+                    color = if (watched) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant
+                ) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(if (watched) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked, contentDescription = null, modifier = Modifier.size(15.dp), tint = if (watched) colors.primary else colors.onSurfaceVariant)
+                        Text(if (watched) "WATCHED" else "WATCH", style = MaterialTheme.typography.labelSmall, color = if (watched) colors.primary else colors.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             Text(
                 title,
                 style = MaterialTheme.typography.headlineSmall,
