@@ -6,6 +6,7 @@ import com.inventsolutions.rickimorty.core.database.dao.EpisodeDao
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.data.remote.dto.CharacterDto
 import com.inventsolutions.rickimorty.data.remote.dto.EpisodeDto
+import com.inventsolutions.rickimorty.domain.model.EpisodeFilters
 import com.inventsolutions.rickimorty.data.remote.dto.NamedResourceDto
 import io.mockk.coEvery
 import io.mockk.every
@@ -132,4 +133,17 @@ class EpisodeRepositoryImplTest {
         assertEquals(true, result.isPartial)
         assertEquals("Rick Sanchez", result.characters.single().name)
     }
+    @Test
+    fun episodeFilterCacheKeyIsStableAcrossWhitespaceAndCase() {
+        assertEquals(
+            EpisodeFilters(name = "  Rick  ", seasonCode = "S01").cacheKey(),
+            EpisodeFilters(name = "rick", seasonCode = "s01").cacheKey()
+        )
+    }
+
+    @Test
+    fun episodeNameSearchEscapesSqlWildcards() {
+        assertEquals("%rick\\%_\\\\morty%", "rick%_\\\\morty".toSqlContainsPattern())
+    }
+
 }
