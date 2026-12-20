@@ -18,7 +18,9 @@ data class EpisodeDetails(
     val name: String,
     val airDate: String,
     val code: String,
-    val characters: List<EpisodeCharacter>
+    val characters: List<EpisodeCharacter>,
+    val isOfflineSnapshot: Boolean = false,
+    val isPartial: Boolean = false
 )
 
 data class EpisodeCharacter(

@@ -16,6 +16,7 @@ fun PortalSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String = "Search the multiverse",
+    label: String = "Search",
     modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
@@ -24,6 +25,7 @@ fun PortalSearchField(
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         shape = MaterialTheme.shapes.large,
+        label = { Text(label) },
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         colors = OutlinedTextFieldDefaults.colors(

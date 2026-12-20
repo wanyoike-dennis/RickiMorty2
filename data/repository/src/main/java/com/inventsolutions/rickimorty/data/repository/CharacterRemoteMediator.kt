@@ -8,6 +8,7 @@ import androidx.room.withTransaction
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.CharacterEntity
 import com.inventsolutions.rickimorty.core.database.entity.CharacterRemoteKeyEntity
+import com.inventsolutions.rickimorty.core.database.entity.CharacterQueryEntity
 import com.inventsolutions.rickimorty.data.mapper.toEntity
 import com.inventsolutions.rickimorty.data.remote.api.RickAndMortyApi
 import com.inventsolutions.rickimorty.domain.model.CharacterFilters
@@ -22,6 +23,7 @@ class CharacterRemoteMediator(
 ) : RemoteMediator<Int, CharacterEntity>() {
     private val characterDao = database.characterDao()
     private val remoteKeyDao = database.characterRemoteKeyDao()
+    private val queryCacheDao = database.characterQueryCacheDao()
     private val queryKey = filters.cacheKey()
 
     override suspend fun initialize(): InitializeAction = InitializeAction.LAUNCH_INITIAL_REFRESH
@@ -57,24 +59,27 @@ class CharacterRemoteMediator(
             database.withTransaction {
                 if (loadType == LoadType.REFRESH) {
                     remoteKeyDao.clearKeys(queryKey)
-                    characterDao.clearCharacters()
+                    queryCacheDao.clearQuery(queryKey)
                 }
                 val previousKey = if (page == 1) null else page - 1
                 val nextKey = if (endReached) null else page + 1
-                val entities = response.results.mapIndexed { index, dto ->
-                    dto.toEntity().copy(pageNumber = page, pagePosition = index)
-                }
+                val entities = response.results.map { dto -> dto.toEntity() }
                 remoteKeyDao.insertKeys(
                     entities.map { CharacterRemoteKeyEntity(queryKey, it.id, previousKey, nextKey) }
                 )
                 characterDao.upsertCharacters(entities)
+                queryCacheDao.upsert(
+                    entities.mapIndexed { index, entity ->
+                        CharacterQueryEntity(queryKey, entity.id, page, index)
+                    }
+                )
             }
             MediatorResult.Success(endOfPaginationReached = endReached)
         } catch (exception: HttpException) {
             if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
                 database.withTransaction {
                     remoteKeyDao.clearKeys(queryKey)
-                    characterDao.clearCharacters()
+                    queryCacheDao.clearQuery(queryKey)
                 }
                 MediatorResult.Success(endOfPaginationReached = true)
             } else MediatorResult.Error(exception)

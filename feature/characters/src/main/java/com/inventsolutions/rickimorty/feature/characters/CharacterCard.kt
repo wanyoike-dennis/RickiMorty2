@@ -1,6 +1,5 @@
 package com.inventsolutions.rickimorty.feature.characters
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.domain.model.Character
 
@@ -32,7 +37,9 @@ import com.inventsolutions.rickimorty.domain.model.Character
 fun CharacterCard(
     character: Character,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    isSaved: Boolean = false,
+    onFavoriteClick: () -> Unit = {}
 ) {
     val statusColor = when (character.status.lowercase()) {
         "alive" -> Color(0xFFB7F36B)
@@ -45,8 +52,7 @@ fun CharacterCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column {
             Box(
@@ -76,6 +82,19 @@ fun CharacterCard(
                         )
                 )
                 Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xE6090817)
+                ) {
+                    IconButton(onClick = onFavoriteClick) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (isSaved) "Remove ${character.name} from saved" else "Save ${character.name}",
+                            tint = if (isSaved) Color(0xFFFF9BCB) else Color.White
+                        )
+                    }
+                }
+                Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(9.dp),
@@ -101,15 +120,6 @@ fun CharacterCard(
                         )
                     }
                 }
-                Text(
-                    "#${character.id.toString().padStart(3, '0')}",
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFE8E0FF),
-                    fontWeight = FontWeight.Bold
-                )
             }
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -124,7 +134,7 @@ fun CharacterCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    character.species.uppercase(),
+                    "#${character.id.toString().padStart(3, '0')}  ·  ${character.species.uppercase()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold,
@@ -139,21 +149,14 @@ fun CharacterCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 3.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.End
                 ) {
                     Text(
-                        "EPISODES",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        character.episodeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
+                        "${character.episodeCount} EP",
                         color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", letterSpacing = (-0.2).sp),
                     )
                 }
             }

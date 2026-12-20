@@ -5,7 +5,8 @@ data class Location(
     val name: String,
     val type: String,
     val dimension: String,
-    val residentCount: Int
+    val residentCount: Int,
+    val residentPreviews: List<ResidentCharacter> = emptyList()
 )
 
 data class LocationFilters(
@@ -19,7 +20,9 @@ data class LocationDetails(
     val name: String,
     val type: String,
     val dimension: String,
-    val residents: List<ResidentCharacter>
+    val residents: List<ResidentCharacter>,
+    val isOfflineSnapshot: Boolean = false,
+    val isPartial: Boolean = false
 )
 
 data class ResidentCharacter(

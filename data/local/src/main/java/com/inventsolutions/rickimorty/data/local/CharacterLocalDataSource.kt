@@ -9,11 +9,13 @@ class CharacterLocalDataSource @Inject constructor(
     private val characterDao: CharacterDao
 ) {
     fun pagingSource(
+        queryKey: String,
         name: String,
         status: String?,
         species: String?,
         gender: String?
     ): PagingSource<Int, CharacterEntity> = characterDao.pagingSource(
+        queryKey = queryKey,
         name = name,
         status = status,
         species = species,
