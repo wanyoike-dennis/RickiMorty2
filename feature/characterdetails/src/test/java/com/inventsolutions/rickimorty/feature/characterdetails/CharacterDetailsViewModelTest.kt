@@ -16,7 +16,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,7 +28,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CharacterDetailsViewModelTest {
-    private val dispatcher = StandardTestDispatcher()
     private val getDetails = mockk<GetCharacterDetailsUseCase>()
     private val observeIsSaved = mockk<ObserveIsSavedUseCase>(relaxed = true)
     private val savedItemsRepository = mockk<SavedItemsRepository>()
@@ -36,7 +35,7 @@ class CharacterDetailsViewModelTest {
     private lateinit var viewModel: CharacterDetailsViewModel
 
     @Before fun setUp() {
-        Dispatchers.setMain(dispatcher)
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         viewModel = CharacterDetailsViewModel(
             getDetails,
             observeIsSaved,
@@ -49,7 +48,7 @@ class CharacterDetailsViewModelTest {
 
     @After fun tearDown() { Dispatchers.resetMain() }
 
-    @Test fun `load emits details on success`() = runTest(dispatcher) {
+    @Test fun `load emits details on success`() = runTest {
         val character = CharacterDetails(
             1, "Rick Sanchez", "Alive", "Human", "", "Male",
             "https://example.com/rick.png", "Earth (C-137)", "Citadel of Ricks", emptyList()
