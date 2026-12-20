@@ -1,5 +1,6 @@
 package com.inventsolutions.rickimorty.data.repository
 
+import com.inventsolutions.rickimorty.core.database.entity.LocationEntity
 import com.inventsolutions.rickimorty.data.remote.dto.LocationDto
 import com.inventsolutions.rickimorty.domain.model.LocationFilters
 import org.junit.Assert.assertEquals
@@ -49,6 +50,46 @@ class LocationPartialFilterTest {
     @Test
     fun blankFiltersDoNotRestrictResults() {
         assertTrue(location.matchesPartialFilters(LocationFilters(type = "  ", dimension = "")))
+    }
+
+    @Test
+    fun residentPreviewsAreRequestedForMatchingLocationsWithoutCache() {
+        val withResidents = location.copy(
+            residents = listOf("https://rickandmortyapi.com/api/character/42")
+        )
+
+        assertTrue(withResidents.needsResidentPreview(LocationFilters(type = "space"), null))
+        assertTrue(
+            withResidents.needsResidentPreview(
+                LocationFilters(type = "space"),
+                LocationEntity(
+                    id = 3,
+                    name = location.name,
+                    type = location.type,
+                    dimension = location.dimension,
+                    residentCount = 1
+                )
+            )
+        )
+    }
+
+    @Test
+    fun residentPreviewsAreSkippedForFilteredOutOrAlreadyCachedLocations() {
+        val withResidents = location.copy(
+            residents = listOf("https://rickandmortyapi.com/api/character/42")
+        )
+        val cached = LocationEntity(
+            id = 3,
+            name = location.name,
+            type = location.type,
+            dimension = location.dimension,
+            residentCount = 1,
+            residentSnapshotsJson = """[{"id":42}]"""
+        )
+
+        assertFalse(withResidents.needsResidentPreview(LocationFilters(type = "planet"), null))
+        assertFalse(withResidents.needsResidentPreview(LocationFilters(type = "space"), cached))
+        assertFalse(location.needsResidentPreview(LocationFilters(type = "space"), null))
     }
 
     @Test
