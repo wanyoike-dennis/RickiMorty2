@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import com.inventsolutions.rickimorty.core.designsystem.component.CachedDataNotice
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
@@ -134,7 +135,7 @@ fun LocationsScreen(
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
                     }
-                    items(count = locations.itemCount, key = { index -> locations[index]?.id ?: index }) { index ->
+                    items(count = locations.itemCount, key = locations.itemKey { it.id }) { index ->
                         locations[index]?.let { location ->
                             LocationCard(
                                 location = location,
