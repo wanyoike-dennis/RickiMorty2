@@ -5,6 +5,7 @@ import androidx.paging.LoadType
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import com.inventsolutions.rickimorty.core.database.RickiMortyDatabase
 import com.inventsolutions.rickimorty.core.database.entity.CachedPageKeyEntity
 import com.inventsolutions.rickimorty.core.database.entity.EpisodeEntity
@@ -21,7 +22,7 @@ class EpisodeRemoteMediator(
     private val database: RickiMortyDatabase,
     private val filters: EpisodeFilters
 ) : RemoteMediator<Int, EpisodeEntity>() {
-    private val queryKey = listOf("episode", filters.name.trim().lowercase(), filters.seasonCode.orEmpty().lowercase()).joinToString("|")
+    private val queryKey = filters.cacheKey()
     private val episodes = database.episodeDao()
     private val queryCache = database.episodeQueryCacheDao()
     private val keys = database.cachedPageKeyDao()
@@ -76,6 +77,8 @@ class EpisodeRemoteMediator(
                 })
             }
             MediatorResult.Success(endReached)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (exception: HttpException) {
             if (exception.response()?.raw()?.code == 404 && loadType == LoadType.REFRESH) {
                 database.withTransaction { keys.clear(queryKey); queryCache.clear(queryKey) }
@@ -89,3 +92,6 @@ class EpisodeRemoteMediator(
     }
 
 }
+
+internal fun EpisodeFilters.cacheKey(): String =
+    listOf("episode", name.trim().lowercase(), seasonCode.orEmpty().trim().lowercase()).joinToString("|")
