@@ -29,7 +29,6 @@ class FavouritesViewModelTest {
     private val observeSavedItems = mockk<ObserveSavedItemsUseCase>()
     private val removeSavedItem = mockk<RemoveSavedItemUseCase>(relaxed = true)
     private val saveItem = mockk<SaveItemUseCase>(relaxed = true)
-    private val saveItem = mockk<SaveItemUseCase>(relaxed = true)
     private lateinit var viewModel: FavouritesViewModel
 
     @Before
