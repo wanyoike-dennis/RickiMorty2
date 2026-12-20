@@ -11,20 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,13 +35,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.paging.LoadState
 import coil.compose.AsyncImage
 import com.inventsolutions.rickimorty.core.designsystem.component.EmptyState
 import com.inventsolutions.rickimorty.core.designsystem.component.ErrorState
@@ -74,30 +72,60 @@ fun EpisodeDetailsScreen(
             LoadingState("Opening episode file…", modifier.fillMaxSize().padding(32.dp))
 
         is EpisodeDetailsUiState.Error ->
-            ErrorState(
-                result.message,
-                viewModel::retryDetails,
-                modifier.fillMaxSize().padding(28.dp)
-            )
+            ErrorState(result.message, viewModel::retryDetails, modifier.fillMaxSize().padding(28.dp))
 
         is EpisodeDetailsUiState.Success -> {
             val episode = result.episode
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 28.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            onClick = {
+                                watched = !watched
+                                setEpisodeWatched(context, episodeId, watched)
+                            },
+                            shape = RoundedCornerShape(50),
+                            color = if (watched) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Icon(
+                                    if (watched) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp),
+                                    tint = if (watched) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    if (watched) "WATCHED" else "MARK WATCHED",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (watched) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
                 item {
                     EpisodeHero(
                         title = episode.name,
                         code = episode.code,
                         airDate = episode.airDate,
-                        characterCount = episode.characters.size,
-                        watched = watched,
-                        onWatchedToggle = {
-                            watched = !watched
-                            setEpisodeWatched(context, episodeId, watched)
-                        }
+                        characterCount = episode.characters.size
                     )
                 }
 
@@ -139,8 +167,26 @@ fun EpisodeDetailsScreen(
                         )
                     }
                 } else {
-                    items(episode.characters, key = EpisodeCharacter::id) { character ->
-                        EpisodeCharacterRow(character) { onCharacterClick(character.id) }
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        ) {
+                            Column {
+                                episode.characters.forEachIndexed { index, character ->
+                                    EpisodeCharacterRow(character) { onCharacterClick(character.id) }
+                                    if (index < episode.characters.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = 82.dp),
+                                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f),
+                                            thickness = 0.7.dp
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -153,9 +199,7 @@ private fun EpisodeHero(
     title: String,
     code: String,
     airDate: String,
-    characterCount: Int,
-    watched: Boolean,
-    onWatchedToggle: () -> Unit
+    characterCount: Int
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
@@ -169,144 +213,88 @@ private fun EpisodeHero(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        listOf(
-                            colors.primary.copy(alpha = 0.20f),
-                            colors.tertiary.copy(alpha = 0.09f),
-                            colors.surface
-                        )
+                        listOf(colors.primary.copy(alpha = 0.20f), colors.tertiary.copy(alpha = 0.09f), colors.surface)
                     )
                 )
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    code,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.primary.copy(alpha = 0.16f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    color = colors.primary,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    "EPISODE FILE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onSurface,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Text(
-                        "AIRED",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        airDate.ifBlank { "Unknown" },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-            }
-
+            Text(
+                "EPISODE FILE",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface,
+                fontWeight = FontWeight.ExtraBold
+            )
             HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                HeroMetric("CAST", characterCount.toString())
-                HeroMetric("SEASON", code.substringBefore('E').removePrefix("S").ifBlank { "—" })
-                HeroMetric("EPISODE", code.substringAfter('E', "—"))
-            }
-
-            Button(
-                onClick = onWatchedToggle,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (watched) colors.primary.copy(alpha = 0.15f) else colors.primary,
-                    contentColor = if (watched) colors.primary else colors.onPrimary
-                )
-            ) {
-                Icon(
-                    if (watched) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    if (watched) "Watched" else "Mark as watched",
-                    modifier = Modifier.padding(start = 8.dp),
-                    fontWeight = FontWeight.SemiBold
-                )
+                EpisodeStat("CODE", code, Modifier.weight(1f))
+                EpisodeStat("AIR DATE", airDate.ifBlank { "Unknown" }, Modifier.weight(1.35f))
+                EpisodeStat("CAST", characterCount.toString(), Modifier.weight(0.7f))
             }
         }
     }
 }
 
 @Composable
-private fun HeroMetric(label: String, value: String) {
+private fun EpisodeStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(horizontal = 9.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
         )
         Text(
             value,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = if (label == "CODE") FontFamily.Monospace else FontFamily.Default,
+                fontFeatureSettings = "tnum"
+            ),
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
 private fun EpisodeCharacterRow(character: EpisodeCharacter, onClick: () -> Unit) {
-    Card(
+    val statusColor = when (character.status.lowercase()) {
+        "alive" -> Color(0xFF65C98A)
+        "dead" -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.tertiary
+    }
+    Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        color = Color.Transparent
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             AsyncImage(
                 model = character.imageUrl,
                 contentDescription = character.name,
-                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(15.dp))
+                modifier = Modifier.size(54.dp).clip(RoundedCornerShape(13.dp))
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -314,23 +302,32 @@ private fun EpisodeCharacterRow(character: EpisodeCharacter, onClick: () -> Unit
             ) {
                 Text(
                     character.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "${character.status} · ${character.species}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(statusColor)
+                    )
+                    Text(
+                        "${character.status} · ${character.species}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Icon(
-                Icons.Outlined.ChevronRight,
+                androidx.compose.material.icons.Icons.Outlined.ChevronRight,
                 contentDescription = "Open character",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
