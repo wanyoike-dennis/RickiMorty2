@@ -162,7 +162,6 @@ fun EpisodeDetailsScreen(
                 item {
                     EpisodeNavigation(
                         episodeId = episode.id,
-                        episodeCode = episode.code,
                         onNavigate = onEpisodeNavigate
                     )
                 }
@@ -172,7 +171,7 @@ fun EpisodeDetailsScreen(
 }
 
 @Composable
-private fun EpisodeNavigation(episodeId: Int, episodeCode: String, onNavigate: (Int) -> Unit) {
+private fun EpisodeNavigation(episodeId: Int, onNavigate: (Int) -> Unit) {
     val previousId = episodeId - 1
     val nextId = episodeId + 1
     val previousCode = episodeCodeForId(previousId)
@@ -266,14 +265,7 @@ private fun EpisodeHero(
                 )
             }
             HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                EpisodeStat("CAST", characterCount.toString(), Modifier.weight(0.7f))
-                EpisodeStat("ARCHIVE", "RICK AND MORTY", Modifier.weight(1.3f))
-            }
+            EpisodeStat("FEATURED CHARACTERS", characterCount.toString(), Modifier.fillMaxWidth())
         }
     }
 }
