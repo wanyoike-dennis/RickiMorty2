@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 private val commonLocationTypes = listOf("Planet", "Space station", "Microverse", "TV", "Resort")
 private val commonDimensions = listOf("Dimension C-137", "Replacement Dimension")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationsScreen(
     modifier: Modifier = Modifier,
