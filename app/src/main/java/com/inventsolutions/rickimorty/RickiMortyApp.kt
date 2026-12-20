@@ -3,12 +3,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -62,9 +64,14 @@ fun RickiMortyApp() {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                 }
             }, actions = {
-                if (!isDetailRoute) IconButton(onClick = {
-                    navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
-                }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
+                if (!isDetailRoute) {
+                    IconButton(onClick = {
+                        navController.navigate(AppRoutes.CHARACTERS) { launchSingleTop = true }
+                    }) { Icon(Icons.Outlined.Search, contentDescription = "Search") }
+                    IconButton(onClick = {
+                        navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
+                    }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
+                }
             })
     }, bottomBar = {
         if (currentRoute != AppRoutes.SETTINGS && !isDetailRoute) NavigationBar {
@@ -75,7 +82,14 @@ fun RickiMortyApp() {
                         launchSingleTop = true; restoreState = true
                     }
                 }, icon = { Icon(destination.icon, contentDescription = destination.label) },
-                    label = { Text(destination.label) })
+                    label = { Text(destination.label) },
+                    colors = NavigationBarItemDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ))
             }
         }
     }) { innerPadding ->
