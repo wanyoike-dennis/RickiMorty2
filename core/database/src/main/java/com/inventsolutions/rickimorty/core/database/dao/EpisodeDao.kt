@@ -12,11 +12,11 @@ interface EpisodeDao {
         SELECT episodes.* FROM episodes
         INNER JOIN episode_query_cache ON episode_query_cache.episodeId = episodes.id
         WHERE episode_query_cache.queryKey = :queryKey
-          AND episodes.name LIKE '%' || :name || '%' COLLATE NOCASE
+          AND episodes.name COLLATE NOCASE LIKE :namePattern ESCAPE '\\'
           AND (:seasonCode IS NULL OR episodes.code LIKE :seasonCode || '%')
         ORDER BY episode_query_cache.pageNumber ASC, episode_query_cache.pagePosition ASC
     """)
-    fun pagingSource(queryKey: String, name: String, seasonCode: String?): PagingSource<Int, EpisodeEntity>
+    fun pagingSource(queryKey: String, namePattern: String, seasonCode: String?): PagingSource<Int, EpisodeEntity>
 
     @Query("SELECT * FROM episodes WHERE id = :id LIMIT 1")
     suspend fun getById(id: Int): EpisodeEntity?
