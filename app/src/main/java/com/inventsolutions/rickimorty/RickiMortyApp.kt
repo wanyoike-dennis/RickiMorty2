@@ -1,8 +1,10 @@
 package com.inventsolutions.rickimorty
+import android.content.Intent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -15,6 +17,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -37,6 +40,7 @@ import com.inventsolutions.rickimorty.navigation.topLevelDestinations
 @Composable
 fun RickiMortyApp() {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.HOME
     val isCharacterDetails = currentRoute == AppRoutes.CHARACTER_DETAILS
@@ -61,6 +65,14 @@ fun RickiMortyApp() {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                 }
             }, actions = {
+                if (isEpisodeDetails) IconButton(onClick = {
+                    val episodeId = backStackEntry?.arguments?.getInt("episodeId") ?: 0
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Check out Rick and Morty episode #$episodeId in RickiMorty 2!")
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, "Share episode"))
+                }) { Icon(Icons.Outlined.Share, contentDescription = "Share episode") }
                 if (!isDetailRoute) IconButton(onClick = {
                     navController.navigate(AppRoutes.SETTINGS) { launchSingleTop = true }
                 }) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
