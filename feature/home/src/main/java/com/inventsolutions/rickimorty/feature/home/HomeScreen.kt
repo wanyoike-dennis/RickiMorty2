@@ -19,6 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -90,7 +96,7 @@ fun HomeScreen(
                 LaunchCard(
                     modifier = Modifier.weight(1f),
                     index = "01",
-                    symbol = "👽",
+                    icon = Icons.Outlined.Face,
                     title = "Characters",
                     detail = "Meet the weirdos",
                     accent = MaterialTheme.colorScheme.primary,
@@ -99,7 +105,7 @@ fun HomeScreen(
                 LaunchCard(
                     modifier = Modifier.weight(1f),
                     index = "02",
-                    symbol = "🪐",
+                    icon = Icons.Outlined.Public,
                     title = "Locations",
                     detail = "Worlds unknown",
                     accent = MaterialTheme.colorScheme.tertiary,
@@ -122,7 +128,7 @@ fun HomeScreen(
                             .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("📼", style = MaterialTheme.typography.headlineMedium)
+                        Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(28.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -343,7 +349,7 @@ private fun PortalArtwork(modifier: Modifier = Modifier) {
 private fun LaunchCard(
     modifier: Modifier,
     index: String,
-    symbol: String,
+    icon: ImageVector,
     title: String,
     detail: String,
     accent: Color,
@@ -362,7 +368,7 @@ private fun LaunchCard(
             color = accent.copy(alpha = 0.14f)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(symbol, style = MaterialTheme.typography.headlineMedium)
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
             }
         }
         Spacer(Modifier.height(12.dp))
