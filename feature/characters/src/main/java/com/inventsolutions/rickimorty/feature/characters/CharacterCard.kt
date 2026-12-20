@@ -135,18 +135,12 @@ fun CharacterCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    character.species.uppercase(),
+                    "#${character.id.toString().padStart(3, '0')}  ·  ${character.species.uppercase()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    "#${character.id.toString().padStart(3, '0')}  ·  ${character.species.uppercase()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
                 )
                 Text(
                     character.locationName,
